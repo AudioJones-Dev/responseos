@@ -201,8 +201,9 @@ jobs:
           neon_files=("$RUNNER_TEMP/neon-project.json" "$RUNNER_TEMP/neon-branch.json" "$RUNNER_TEMP/neon-endpoints.json" "$RUNNER_TEMP/neon-databases.json")
           # The deployment's Vercel binding resolves to the canonical Neon identity (same check as Deploy Staging).
           node scripts/validate-staging-env.mjs "$RUNNER_TEMP/vercel-custom-readable.json" "$RUNNER_TEMP/vercel-env-unfiltered.json" "${neon_files[@]}"
-          # The observer reads that same canonical endpoint and database.
-          node scripts/validate-staging-observer-database.mjs "${neon_files[@]}"
+          # The observer reads that same canonical endpoint and database, and the tested deployment
+          # was created after its database variables last changed, so the attestation describes it.
+          node scripts/validate-staging-observer-database.mjs "${neon_files[@]}" "$RUNNER_TEMP/vercel-deployment.json" "$RUNNER_TEMP/vercel-env-unfiltered.json"
 
       - name: Confirm health SHA and a complete, read-only observer
         env:
@@ -227,15 +228,7 @@ jobs:
           LEFT JOIN pg_class c ON c.relname = t.name AND c.relkind IN ('r', 'p')
             AND c.relnamespace = 'public'::regnamespace;
           SQL
-          if ! grep -qx "database|$EXPECTED_NEON_DATABASE_NAME" "$RUNNER_TEMP/a10-observer.txt"; then
-            echo "::error::Observer session is not on the canonical staging database."
-            exit 1
-          fi
-          if [ "$(grep -c '^table|' "$RUNNER_TEMP/a10-observer.txt")" != "4" ] || grep '^table|' "$RUNNER_TEMP/a10-observer.txt" | grep -qv '|t|f|t|f$'; then
-            echo "::error::Each observed table must exist in public, be readable, be unwritable and have no row-level security that could hide rows from the observer."
-            cut -d'|' -f2- "$RUNNER_TEMP/a10-observer.txt"
-            exit 1
-          fi
+          node scripts/a10-observer-evidence.mjs visibility "$RUNNER_TEMP/a10-observer.txt" "$EXPECTED_NEON_DATABASE_NAME"
 
       - name: Send one invalid-signature request and compare read-only snapshots
         env:
@@ -258,11 +251,12 @@ jobs:
           COMMIT;
           SQL
           }
-          snapshot > "$RUNNER_TEMP/a10-before.txt"
-          if ! grep -qx 'marker|0' "$RUNNER_TEMP/a10-before.txt"; then
-            echo "::error::Test marker already present before the request; nothing was sent."
-            exit 1
-          fi
+          # A failed or partial read leaves no file, so the judge reports it as unavailable.
+          take_snapshot() {
+            if snapshot > "$1.partial"; then mv "$1.partial" "$1"; else rm -f "$1.partial"; fi
+          }
+          take_snapshot "$RUNNER_TEMP/a10-before.txt"
+          node scripts/a10-observer-evidence.mjs before "$RUNNER_TEMP/a10-before.txt"
 
           # Exactly one request, never retried. Its outcome is judged only after both
           # after-snapshots, so a failed or unexpected response still yields mutation evidence.
@@ -277,34 +271,10 @@ jobs:
             --header "svix-timestamp: $(date +%s)" \
             --header "svix-signature: $signature" \
             --data "$body" "https://$DEPLOYMENT_HOST/api/webhooks/clerk") || curl_rc=$?
-          error_code=$(jq -r '.error.code // empty' "$RUNNER_TEMP/a10-response.json" 2>/dev/null || true)
-          echo "A10 request: curl exit $curl_rc, HTTP ${code:-none}, error code '${error_code:-none}', svix-id $svix_id"
+          echo "A10 request sent once with svix-id $svix_id"
 
-          snapshot_failed=0
-          snapshot > "$RUNNER_TEMP/a10-after.txt" || snapshot_failed=1
+          # Both after-snapshots are always attempted, whatever the request outcome.
+          take_snapshot "$RUNNER_TEMP/a10-after.txt"
           sleep 30
-          snapshot > "$RUNNER_TEMP/a10-after-30s.txt" || snapshot_failed=1
-
-          unchanged=1
-          for after in a10-after.txt a10-after-30s.txt; do
-            if ! cmp -s "$RUNNER_TEMP/a10-before.txt" "$RUNNER_TEMP/$after"; then
-              unchanged=0
-              echo "Observed tables differ from the before snapshot ($after). Table, before count, after count:"
-              join -t'|' -j1 -o 0,1.2,2.2 <(cut -d'|' -f1,2 "$RUNNER_TEMP/a10-before.txt" | sort) <(cut -d'|' -f1,2 "$RUNNER_TEMP/$after" | sort) || true
-            fi
-          done
-
-          if [ "$snapshot_failed" -ne 0 ]; then
-            echo "::error::An after-snapshot failed; mutation evidence is incomplete."
-            exit 1
-          fi
-          if [ "$curl_rc" -ne 0 ] || [ "$code" != "401" ] || [ "$error_code" != "invalid_signature" ]; then
-            echo "::error::Inconclusive: expected HTTP 401 invalid_signature (curl exit $curl_rc, HTTP ${code:-none} '${error_code:-none}'). Observed tables unchanged: $([ "$unchanged" -eq 1 ] && echo yes || echo no)."
-            exit 1
-          fi
-          if [ "$unchanged" -ne 1 ]; then
-            echo "::error::Observed tables changed around the request. Failed, or inconclusive if a legitimate concurrent Clerk sync ran."
-            exit 1
-          fi
-          echo "A10 PASS (scope: the four observed tables only): invalid signature rejected with HTTP 401 invalid_signature; User, Account, WebhookEvent and AuditLog unchanged immediately and after 30 seconds; no test-marker rows. External provider effects are not observed."
-          cut -d'|' -f1,2 "$RUNNER_TEMP/a10-before.txt"
+          take_snapshot "$RUNNER_TEMP/a10-after-30s.txt"
+          node scripts/a10-observer-evidence.mjs judge "$RUNNER_TEMP/a10-before.txt" "$RUNNER_TEMP/a10-after.txt" "$RUNNER_TEMP/a10-after-30s.txt" "$RUNNER_TEMP/a10-response.json" "$curl_rc" "${code:-}"
