@@ -8,6 +8,12 @@ All notable changes to this repo. Newest first. Format is a lightweight take on 
 
 > Project versioning is **internal milestone** (v0.1, v0.2 Phase A–D, …) rather than semver. See [`ROADMAP.md`](./ROADMAP.md) for the version table and what each milestone means.
 
+## Unreleased — fix: pin patched `effect` to clear GHSA-7589-6fvf-x4pw
+
+- **Why:** a new high-severity advisory (ReDoS in `effect` ≤ 3.22.0) reaches production dependencies through `prisma` → `@prisma/config` → `effect`, so the ADR-0063 blocking audit (`npm audit --omit=dev --audit-level=high`) fails on every branch.
+- **Change:** adds an `effect` `3.22.6` override (latest patch of the fixed 3.22 line), following the existing `deepmerge-ts` override pattern, without accepting npm's Prisma downgrade recommendation. The lockfile also corrects `magicast` to dev-only, because only `@vitest/coverage-v8` uses it.
+- **Status language:** no application, schema, or provider behavior changes. The moderate `next` advisories stay below the blocking threshold and are tracked separately (#248).
+
 ## Unreleased — feat: Florida Ramp & Lift customer story
 
 - **Why:** the marketing site had no proof from a real business. ADR-0035 names Florida Ramp & Lift the anchor case study, and the owner reported Michael Keegan's approval (2026-11-06) to use his name, business and photo.
