@@ -11,7 +11,7 @@ All notable changes to this repo. Newest first. Format is a lightweight take on 
 ## Unreleased — docs: receptionist parity and offer alignment gap spec
 
 - **Why:** a comparison against a single-vendor AI receptionist build showed ResponseOS markets text-back, in-call booking and verified KPIs that the code does not yet implement, and that pricing decision D1 is still open.
-- **Change:** adds `docs/product/responseos-receptionist-parity-gap-spec.md`, a draft planning spec with five work items (readiness re-audit, D1 pricing and claims resolution, scripted test-call QA harness, missed-call text-back, Calendly in-call booking), acceptance criteria, an end-to-end confirmation sequence and founder decisions D1–D4.
+- **Change:** adds `docs/product/responseos-receptionist-parity-gap-spec.md`, a draft planning spec with five work items (readiness re-audit, D1 pricing and claims resolution, scripted test-call QA harness, missed-call text-back, Calendly in-call booking), acceptance criteria, an end-to-end confirmation sequence and founder decisions D1–D5. WI-3 is provider-agnostic, with a 30-scenario set (turn-taking, English/Spanish, tool failures) and an outcome scorecard including a false-success metric; WI-5 adds an action contract that permits spoken confirmation only after backend success evidence.
 - **Status language:** documentation only. No code, schema, provider, secret or deploy change. Every work item ships under its own gated PR.
 
 ## Unreleased — feat: Florida Ramp & Lift customer story

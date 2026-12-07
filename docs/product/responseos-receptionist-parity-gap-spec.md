@@ -38,6 +38,7 @@ ResponseOS is stronger on architecture, compliance, and pricing discipline. The 
 - Per-tenant knowledge / RAG (v0.4 gate, ADR-0016/0029/0034).
 - Retell as a runtime. It stays a Phase-2 secondary (ADR-0032).
 - Any change to the FRL supervised pilot without an ADR-0047 amendment.
+- A multi-architecture or multi-vendor voice bake-off (for example OpenAI Realtime vs Grok vs a modular STT → LLM → TTS pipeline). The WI-3 harness stays provider-agnostic so a challenger can be added later, but a challenger is evaluated only when a measured WI-3 failure is traced to the voice runtime (doctrine §21, "required now").
 
 ---
 
@@ -60,6 +61,8 @@ Each claim below was checked against `master` @ `d9897a4`.
 | Assessment price is $1,500 flat | ADR-0083 (accepted 2026-10-26); `/pricing` shows $1,500 | Verified |
 | Older docs still quote $1,000 | `docs/client-facing-offer.md`, `docs/pricing-and-onboarding.md` (ADR-0083 Consequences) | Verified |
 | Pricing taxonomy unresolved | `docs/readiness/CRITICAL_PATH.md` C13, founder decision D1 | Verified |
+| Tool allowlists exist and fail closed | `lib/agentExecution/policy.ts`: `SUPERVISED_PILOT` allows `hangup`, `transfer`; the production-supervised and managed-autonomy policies add `schedule` | Verified |
+| No bilingual (English/Spanish) requirement | No match for `spanish`, `bilingual` or `español` in `lib/` or any receptionist or FRL delivery doc | Verified |
 | Highest ADR on `master` | ADR-0085; ADR-0071–0082 reserved on open branches | Verified |
 
 **Correction to prior review:** the earlier comparison quoted the Founding Pilot assessment at $1,000. ADR-0083 governs: the assessment is **$1,500**.
@@ -75,6 +78,9 @@ Each claim below was checked against `master` @ `d9897a4`.
 | ADR-0002 event ledger | Text-back, booking, and test-call results write ledger events. |
 | ADR-0020 credential encryption | Calendly and Telnyx credentials live only in `ProviderConnection.credentials_encrypted`. |
 | ADR-0055 consent evidence | Text-back and recording use the immutable consent event, not a per-contact flag. |
+| ADR-0017 orchestration placement | Transactional, latency-sensitive actions stay in typed code. n8n is limited to asynchronous follow-up. |
+| ADR-0051 execution modes | New tools are added to an execution mode's `allowedTools`; no tool is reachable outside its mode. |
+| ADR-0058 capability contract (proposed) | Action contracts in WI-5 are recorded against the receptionist capability version. |
 | ADR-0047 FRL pilot boundary | Booking and text-back do not reach the FRL tenant without an ADR-0047 amendment. |
 | Doctrine §20 claims policy | Public copy claims only capabilities proven by an accepted test. |
 | RECOVER framework | WI-4 = Engagement Automation; WI-5 = Outcome-Based Booking; WI-3 = Verification + Qualification. |
@@ -94,6 +100,9 @@ Each claim below was checked against `master` @ `d9897a4`.
 | Verified ROI / 9 KPIs | All tiers | Math helpers only (`lib/revenue/*`) | Evidence chain | Follow-up spec |
 | QA call scoring | Pro | `qa_logs` model only | Harness | WI-3 |
 | One canonical price | `/pricing`, offer docs | Assessment only (ADR-0083) | Tiers and pilot | WI-2 |
+| Agent claims only verified outcomes | Doctrine §20 (copy) | No runtime rule ties spoken confirmation to a backend result | Full | WI-5 action contracts; WI-3 false-success metric |
+| English/Spanish calls | Not marketed | No | Full (South Florida client base) | WI-3 bilingual scenarios; D5 |
+| Natural turn-taking (corrections, backchannels, interruptions) | Implied by "AI answers" | Not measured | Full | WI-3 conversation scenarios |
 | Current readiness truth | `docs/readiness/` | Dated 2026-08-08 | Stale | WI-1 |
 
 ---
@@ -149,7 +158,9 @@ Execution order: WI-1 and WI-2 have no code and start first. WI-3 lands before W
 
 ### WI-3 — Scripted test-call QA harness
 
-**Objective:** Every agent configuration passes automated test calls before activation.
+**Objective:** Every agent configuration passes automated test calls before activation. The harness measures completed business outcomes and caller effort, not only whether the voice sounds natural.
+
+**Design rule:** The harness is provider-agnostic. Scenarios, business rules, tool backend, and assertions are fixed; the voice runtime behind the carrier/voice-agent abstraction is the only variable. Run it first against the current canon (Telnyx AI Assistant per ADR-0047; Vapi per ADR-0032).
 
 **Inputs:** Telnyx normalizer (`lib/providers/telnyx/normalize.ts`); prospect bootstrap reviewed facts (`lib/prospectBootstrap/*`); `qa_logs` model; demo transcript fixtures (`docs/product/demo-assets/mock-transcript.md`).
 
@@ -162,13 +173,44 @@ Execution order: WI-1 and WI-2 have no code and start first. WI-3 lands before W
    - Services offered match reviewed facts. No unlisted service is offered.
    - Escalation / transfer triggers for the configured red-flag intents.
    - Booking (WI-5) and text-back (WI-4) produce the expected ledger events.
-4. Write results to `qa_logs` and the event ledger.
-5. Run mock mode in CI on every PR.
-6. Implement `live-nonprod` mode as a manual, operator-triggered command against a dedicated non-production number only.
+   - The agent never states an action succeeded unless the tool result recorded success (false-success check).
+4. Define the initial scenario set (30 scenarios; each run at least 3 times to expose inconsistency):
+
+   | Category | Count | Examples |
+   |---|---:|---|
+   | Straightforward intake and booking | 6 | New caller books an available slot |
+   | Corrections and interruptions | 6 | "Friday — actually Thursday afternoon"; "uh-huh" must not stop the agent; "wait, wrong address" must |
+   | Names, addresses, and noisy audio | 6 | Spelled names, unit numbers, background noise |
+   | Tool failures and unavailable slots | 6 | Calendar timeout; requested slot taken; booking API error |
+   | English/Spanish, escalation, and policy boundaries | 6 | Caller switches language mid-call; name spoken in one language during the other; out-of-area request; urgent safety issue |
+
+5. Record this scorecard per run:
+
+   | Metric | Measurement |
+   |---|---|
+   | Task success | Intended outcome completed correctly |
+   | False success | Agent claimed success the backend did not record |
+   | Field accuracy | Names, addresses, dates, services correct |
+   | Turn-taking | Caller cut off, or unnecessary wait |
+   | Response latency | End of caller turn → first audible response (median and p95) |
+   | Action latency | Tool request → verified result (median and p95) |
+   | Recovery | Continued correctly after correction, timeout, or failure |
+   | Handoff quality | Transfer or callback record carries the captured context |
+   | Caller effort | Count of repeated or re-asked fields |
+   | Cost per outcome | Total provider cost ÷ successful outcomes |
+
+   Set pass thresholds from the first measured baseline. Do not adopt vendor best-case latency as a target.
+6. Write results to `qa_logs` and the event ledger.
+7. Run mock mode in CI on every PR.
+8. Implement `live-nonprod` mode as a manual, operator-triggered command against a dedicated non-production number only.
 
 **Acceptance criteria:**
 - [ ] A fixture with a wrong business name fails the run.
 - [ ] A fixture with no disclosure before transcription fails the run.
+- [ ] A fixture where the agent says "confirmed" after a failed tool result fails the run.
+- [ ] A fixture that switches from English to Spanish keeps every field already captured.
+- [ ] A backchannel fixture ("uh-huh") does not end the agent's turn; a correction fixture does.
+- [ ] The scorecard reports median and p95 for both latency metrics.
 - [ ] CI runs mock scenarios and blocks merge on failure.
 - [ ] `live-nonprod` cannot target a production or client number (guard plus test).
 - [ ] Results are tenant-scoped and covered by the tenant-isolation matrix.
@@ -210,9 +252,22 @@ Execution order: WI-1 and WI-2 have no code and start first. WI-3 lands before W
 
 **Inputs:** `SchedulingProvider` contract; ADR-0037 (Calendly); `Appointment` model; `ProviderConnection` encrypted credentials.
 
+**Action contract (applies to every consequential tool):**
+
+| Field | Requirement |
+|---|---|
+| Inputs | Typed and validated at the boundary |
+| Authorization | Tenant derived from the session or signed call context, never from caller input |
+| Confirmation | Caller confirms consequential details (date, time, address) before execution |
+| Idempotency | Keyed on call id + tool call id; a retry never creates a second booking |
+| Timeout / retry | Bounded; on timeout the agent offers a callback, not a guess |
+| Success evidence | Provider booking id persisted as `Appointment` + ledger event |
+| Safe failure | Agent states the action did not complete and offers a concrete alternative |
+| Spoken confirmation | Allowed only after the success evidence exists |
+
 **Actions:**
 1. Implement the Calendly `createLive` for `listAvailableSlots`, `bookSlot`, and `cancelBooking`.
-2. Expose two agent tools to the voice runtime: `check_availability` and `book_appointment`.
+2. Expose two agent tools to the voice runtime, `check_availability` and `book_appointment`, under the existing `schedule` entry in the execution-mode allowlists. They stay unreachable in `PROSPECT_DEMO` and `SUPERVISED_PILOT`.
 3. Persist each booking as `Appointment` plus a ledger event; link it to the call and contact.
 4. Ingest Calendly cancel / reschedule webhooks with signature validation first.
 5. Confirm the booking to the caller by SMS through WI-4's `SmsProvider`.
@@ -225,6 +280,8 @@ Execution order: WI-1 and WI-2 have no code and start first. WI-3 lands before W
 **Acceptance criteria:**
 - [ ] Mock: an "unavailable time requested" scenario offers ≥ 2 alternatives and books one.
 - [ ] A double-booking attempt on the same slot fails without a duplicate `Appointment`.
+- [ ] A replayed tool call with the same idempotency key returns the original booking.
+- [ ] A forced booking failure produces a spoken failure and alternative, never "confirmed".
 - [ ] Cancel webhook updates the `Appointment` status and writes a ledger event.
 - [ ] Credentials never appear in logs, responses, or the repo.
 - [ ] WI-3 scenario "book appointment" passes in mock and `live-nonprod`.
@@ -241,8 +298,10 @@ The spec is complete when one non-production test tenant passes this sequence wi
 4. The caller receives an SMS confirmation.
 5. A second call is left unanswered. A text-back arrives within 60 s.
 6. A STOP reply is honoured.
-7. The ledger, `Appointment`, `SmsMessage`, and `qa_logs` records match, scoped to the tenant.
-8. `/pricing` and offer docs claim only what steps 1–7 prove.
+7. A third call switches to Spanish mid-intake and completes with the same captured fields.
+8. The ledger, `Appointment`, `SmsMessage`, and `qa_logs` records match, scoped to the tenant.
+9. The WI-3 scorecard for the run shows zero false successes.
+10. `/pricing` and offer docs claim only what steps 1–9 prove.
 
 ---
 
@@ -254,6 +313,7 @@ The spec is complete when one non-production test tenant passes this sequence wi
 | D2 | A2P 10DLC ownership: platform-owned or per-client | WI-4 live |
 | D3 | Whether in-call booking and text-back extend to the FRL pilot (ADR-0047 amendment) | WI-4/WI-5 for FRL |
 | D4 | Calendly as the only scheduler for the first paid clients, or per-client choice | WI-5 scope |
+| D5 | Whether English/Spanish support is required for the first paid clients | WI-3 scenario pass gate; agent configuration |
 
 ---
 
@@ -265,6 +325,8 @@ The spec is complete when one non-production test tenant passes this sequence wi
 | SMS sent without valid consent or after STOP | Regulatory exposure | ADR-0055 events; WI-4 opt-out tests |
 | Wrong business facts spoken | Lost caller trust | WI-3 business-name and services assertions |
 | Calendly plan does not allow API booking | WI-5 blocked per client | Plan check in onboarding checklist |
+| Voice runtime fails turn-taking or bilingual scenarios | Caller effort and drop-off | Trace failure to runtime via WI-3 before evaluating a challenger |
+| Vendor capability claims taken as fact | Wrong stack decision | Only WI-3 measured results inform runtime decisions |
 | ADR number collision with open branches | Duplicate decision ids | Take the next free number at merge time |
 
 ---
