@@ -1752,6 +1752,19 @@
       "blockedReason": "Built and validated locally; Michael approved the quote, photos and page text (2026-11-06). Needs independent review and an operator-approved ADR-0053 deploy.",
       "ref": 244,
       "refType": "pull"
+    },
+    {
+      "id": "SEC-DEPS-02",
+      "phase": "Tech Debt & Hardening",
+      "title": "Pin patched effect 3.22.6 to clear GHSA-7589-6fvf-x4pw (ADR-0063 audit gate)",
+      "owner": "Claude Code",
+      "status": "Review",
+      "progress": 90,
+      "priority": "High",
+      "start": "2026-12-07",
+      "due": "2026-12-08",
+      "ref": 250,
+      "refType": "pull"
     }
   ],
   "liveIssues": [
