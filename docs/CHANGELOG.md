@@ -8,6 +8,12 @@ All notable changes to this repo. Newest first. Format is a lightweight take on 
 
 > Project versioning is **internal milestone** (v0.1, v0.2 Phase A–D, …) rather than semver. See [`ROADMAP.md`](./ROADMAP.md) for the version table and what each milestone means.
 
+## Unreleased — docs: receptionist parity and offer alignment gap spec
+
+- **Why:** a comparison against a single-vendor AI receptionist build showed ResponseOS markets text-back, in-call booking and verified KPIs that the code does not yet implement, and that pricing decision D1 is still open.
+- **Change:** adds `docs/product/responseos-receptionist-parity-gap-spec.md`, a draft planning spec with five work items (readiness re-audit, D1 pricing and claims resolution, scripted test-call QA harness, missed-call text-back, Calendly in-call booking), acceptance criteria, an end-to-end confirmation sequence and founder decisions D1–D4.
+- **Status language:** documentation only. No code, schema, provider, secret or deploy change. Every work item ships under its own gated PR.
+
 ## Unreleased — feat: Florida Ramp & Lift customer story
 
 - **Why:** the marketing site had no proof from a real business. ADR-0035 names Florida Ramp & Lift the anchor case study, and the owner reported Michael Keegan's approval (2026-11-06) to use his name, business and photo.
