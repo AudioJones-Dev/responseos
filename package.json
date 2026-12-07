@@ -59,6 +59,7 @@
   },
   "overrides": {
     "deepmerge-ts": "8.0.1",
+    "effect": "3.22.6",
     "fast-uri": "3.1.8",
     "js-yaml": "4.3.2",
     "minimatch": "10.2.5",
