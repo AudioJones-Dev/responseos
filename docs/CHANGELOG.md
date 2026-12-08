@@ -14,6 +14,24 @@ All notable changes to this repo. Newest first. Format is a lightweight take on 
 - **Change:** adds `docs/product/responseos-receptionist-parity-gap-spec.md`, a draft planning spec with five work items (readiness re-audit, D1 pricing and claims resolution, scripted test-call QA harness, missed-call text-back, Calendly in-call booking), acceptance criteria, an end-to-end confirmation sequence and founder decisions D1–D5. WI-3 is provider-agnostic, with a 30-scenario set (turn-taking, English/Spanish, tool failures) and an outcome scorecard including a false-success metric; WI-5 adds an action contract that permits spoken confirmation only after backend success evidence.
 - **Status language:** documentation only. No code, schema, provider, secret or deploy change. Every work item ships under its own gated PR.
 
+## Unreleased — ops: bring production's database to 0013 and restore the demo receptionist
+
+- **Problem:** `/demo/receptionist` on responseos.pro had logged `P2021` (table missing) since at least 2026-10-26. Production's database stopped at migration `0008`, so `AgentProfile` (`0009`) and `ProspectIntake` (`0011`) did not exist.
+- **Done (2026-11-02, operator-approved):**
+  - Rehearsed on a copy of production first.
+  - Applied `0009`–`0013` with `prisma migrate deploy`.
+  - Inserted only the internal-demo account and its four agent profiles from `prisma/seed.ts`, not the full seed.
+- **Verified:**
+  - The page answers again.
+  - Policy escalation works.
+  - No runtime errors after the change.
+  - History check `ok`, with no deployment involved.
+- **Docs:** [`database/production-migration-0009-0013.md`](./database/production-migration-0009-0013.md) is the record, and [`database/production-migration-status-check.md`](./database/production-migration-status-check.md) is the reusable read-only check.
+- **Not done here:**
+  - `/audit` intake stays off, still gated on J-05.
+  - The runtime role review (A-DB) is open.
+  - The pre-change snapshot cleanup needs separate approval.
+
 ## Unreleased — fix: clear the new `effect` and `next` production audit advisories
 
 - **Why:** CI's blocking production audit (ADR-0063) started failing on every PR and on `master` with no dependency change: GHSA-7589-6fvf-x4pw (high, `effect` ≤3.22.0) reaches the tree through `prisma` → `@prisma/config`, which pins `effect` 3.21.0. Every Prisma 6 release up to 6.19.3 pins it, and npm's only remedy was a breaking `prisma` downgrade. A moderate `next` 16.0.0–16.4.4 advisory set was reported alongside it.
