@@ -1614,6 +1614,17 @@
       "refType": "pull"
     },
     {
+      "id": "SEC-DEPS-02",
+      "phase": "Tech Debt & Hardening",
+      "title": "Override effect to 3.22.6 and bump next 16.4.6 past new production audit advisories",
+      "owner": "Claude Code",
+      "status": "Review",
+      "progress": 90,
+      "priority": "High",
+      "start": "2026-12-08",
+      "due": "2026-12-08"
+    },
+    {
       "id": "DOMAIN-01",
       "phase": "Launch / Demo Deploy",
       "title": "Move the public site to responseos.pro (code hosts, DNS, env, ADR-0053 deploy, redirect)",

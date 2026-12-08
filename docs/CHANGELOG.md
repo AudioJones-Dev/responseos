@@ -14,6 +14,12 @@ All notable changes to this repo. Newest first. Format is a lightweight take on 
 - **Change:** adds `docs/product/responseos-receptionist-parity-gap-spec.md`, a draft planning spec with five work items (readiness re-audit, D1 pricing and claims resolution, scripted test-call QA harness, missed-call text-back, Calendly in-call booking), acceptance criteria, an end-to-end confirmation sequence and founder decisions D1–D5. WI-3 is provider-agnostic, with a 30-scenario set (turn-taking, English/Spanish, tool failures) and an outcome scorecard including a false-success metric; WI-5 adds an action contract that permits spoken confirmation only after backend success evidence.
 - **Status language:** documentation only. No code, schema, provider, secret or deploy change. Every work item ships under its own gated PR.
 
+## Unreleased — fix: clear the new `effect` and `next` production audit advisories
+
+- **Why:** CI's blocking production audit (ADR-0063) started failing on every PR and on `master` with no dependency change: GHSA-7589-6fvf-x4pw (high, `effect` ≤3.22.0) reaches the tree through `prisma` → `@prisma/config`, which pins `effect` 3.21.0. Every Prisma 6 release up to 6.19.3 pins it, and npm's only remedy was a breaking `prisma` downgrade. A moderate `next` 16.0.0–16.4.4 advisory set was reported alongside it.
+- **Change:** an npm `overrides` entry pins `effect` to 3.22.6 (same major, past the advisory). `next` and `eslint-config-next` move from 16.4.3 to 16.4.6, a patch release in the same minor. No other package changes in the lockfile.
+- **Result:** `npm audit --omit=dev --audit-level=high` reports 0 vulnerabilities. Nothing is suppressed or ignored. Remove the `effect` override once a Prisma release ships a patched `effect`.
+
 ## Unreleased — feat: Florida Ramp & Lift customer story
 
 - **Why:** the marketing site had no proof from a real business. ADR-0035 names Florida Ramp & Lift the anchor case study, and the owner reported Michael Keegan's approval (2026-11-06) to use his name, business and photo.
