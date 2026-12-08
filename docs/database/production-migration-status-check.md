@@ -8,7 +8,7 @@ On 2026-11-02 at 17:36:59 UTC, production (`6f579cc`) logged:
 
 > `[demo/receptionist] not answering: agent profile read failed (P2021)`
 
-The same error was logged on 2026-10-26 (`production-target-check.md` §1). P2021 means Prisma reached the database and logged in, but the `AgentProfile` table does not exist. Migration `0009` creates that table. `ProspectIntake`, which `/audit` intake writes to, comes from `0011`. So production's schema is behind `master` (`0001`–`0013`), and turning intake on would fail too.
+The same error was logged on 2026-10-26 (`production-target-check.md` §1). P2021 means Prisma reached the database and logged in, but the `AgentProfile` table does not exist. Migration `0009` creates that table. `ProspectIntake`, which `/audit` intake writes to, comes from `0011`. So production's schema was behind `master` (`0001`–`0013`), and turning intake on would have failed too. Production was brought to `0013` on 2026-11-02; see [`production-migration-0009-0013.md`](./production-migration-0009-0013.md).
 
 This check answers three questions before any fix is planned:
 
@@ -102,7 +102,7 @@ The tool never connects to a database. It reports `ok: true` when production's h
 
 **Empty history caveat.** If `history` is `{"migrations":[]}` (the table exists but has no rows), the tool reports `migration_history_gap`, because it computes its gap window wrongly when nothing has been applied. Read that case as "no Prisma migrations recorded" and treat it like `has_migration_table = false`.
 
-**Tested 2026-11-02, offline only.** Synthetic histories confirmed the outcomes above: a clean `0001`–`0008` prefix gives `ok`; a pilot `0014` gives absent-from-repository plus order mismatch; checksum drift, an unfinished migration and an empty history each give the error listed. The Step 1 SQL has not been run against any database, because no local Postgres was available (Docker hold).
+**Tested 2026-11-02.** Before first use, synthetic histories confirmed the outcomes above offline: a clean `0001`–`0008` prefix gives `ok`; a pilot `0014` gives absent-from-repository plus order mismatch; checksum drift, an unfinished migration and an empty history each give the error listed. The Step 1 SQL was not rehearsed against a local database first, because no local Postgres was available (Docker hold). The procedure was then used in production's pre-checks the same day: the applied history (`0001`–`0008`) compared `ok` (see [`production-migration-0009-0013.md`](./production-migration-0009-0013.md)).
 
 ## Reading the result
 

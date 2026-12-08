@@ -8,6 +8,24 @@ All notable changes to this repo. Newest first. Format is a lightweight take on 
 
 > Project versioning is **internal milestone** (v0.1, v0.2 Phase A–D, …) rather than semver. See [`ROADMAP.md`](./ROADMAP.md) for the version table and what each milestone means.
 
+## Unreleased — ops: bring production's database to 0013 and restore the demo receptionist
+
+- **Problem:** `/demo/receptionist` on responseos.pro had logged `P2021` (table missing) since at least 2026-10-26. Production's database stopped at migration `0008`, so `AgentProfile` (`0009`) and `ProspectIntake` (`0011`) did not exist.
+- **Done (2026-11-02, operator-approved):**
+  - Rehearsed on a copy of production first.
+  - Applied `0009`–`0013` with `prisma migrate deploy`.
+  - Inserted only the internal-demo account and its four agent profiles from `prisma/seed.ts`, not the full seed.
+- **Verified:**
+  - The page answers again.
+  - Policy escalation works.
+  - No runtime errors after the change.
+  - History check `ok`, with no deployment involved.
+- **Docs:** [`database/production-migration-0009-0013.md`](./database/production-migration-0009-0013.md) is the record, and [`database/production-migration-status-check.md`](./database/production-migration-status-check.md) is the reusable read-only check.
+- **Not done here:**
+  - `/audit` intake stays off, still gated on J-05.
+  - The runtime role review (A-DB) is open.
+  - The pre-change snapshot cleanup needs separate approval.
+
 ## Unreleased — fix: clear the new `effect` and `next` production audit advisories
 
 - **Why:** CI's blocking production audit (ADR-0063) started failing on every PR and on `master` with no dependency change: GHSA-7589-6fvf-x4pw (high, `effect` ≤3.22.0) reaches the tree through `prisma` → `@prisma/config`, which pins `effect` 3.21.0. Every Prisma 6 release up to 6.19.3 pins it, and npm's only remedy was a breaking `prisma` downgrade. A moderate `next` 16.0.0–16.4.4 advisory set was reported alongside it.
@@ -34,24 +52,6 @@ All notable changes to this repo. Newest first. Format is a lightweight take on 
 - **Why:** a search for "ResponseOS" ranks three unrelated products above responseos.pro, and answer engines need a short, self-contained definition to quote.
 - **Change:** the site-wide JSON-LD adds a founder `Person` (`Audio Jones`) linked to the `AJ Digital LLC` organization, with `sameAs` set to the footer's social profiles. The footer and the markup now read from one `FOUNDER_PROFILES` constant. The homepage adds a "What is ResponseOS?" paragraph in status-accurate language (designed to, in active development, fictional demo data).
 - **Not changed:** the site title, the "Revenue Recovery Infrastructure" category line and the demo-environment banner, which are set by the brand copy spec and the demo deploy gate. Structured data still carries no assessment price or `Offer`.
-
-## Unreleased — ops: bring production's database to 0013 and restore the demo receptionist
-
-- **Problem:** `/demo/receptionist` on responseos.pro had logged `P2021` (table missing) since at least 2026-10-26. Production's database stopped at migration `0008`, so `AgentProfile` (`0009`) and `ProspectIntake` (`0011`) did not exist.
-- **Done (2026-11-02, operator-approved):**
-  - Rehearsed on a copy of production first.
-  - Applied `0009`–`0013` with `prisma migrate deploy`.
-  - Inserted only the internal-demo account and its four agent profiles from `prisma/seed.ts`, not the full seed.
-- **Verified:**
-  - The page answers again.
-  - Policy escalation works.
-  - No runtime errors after the change.
-  - History check `ok`, with no deployment involved.
-- **Docs:** [`database/production-migration-0009-0013.md`](./database/production-migration-0009-0013.md) is the record, and [`database/production-migration-status-check.md`](./database/production-migration-status-check.md) is the reusable read-only check.
-- **Not done here:**
-  - `/audit` intake stays off, still gated on J-05.
-  - The runtime role review (A-DB) is open.
-  - The pre-change snapshot cleanup needs separate approval.
 
 ## Unreleased — fix: stop the /audit form from losing leads while public intake is off
 
