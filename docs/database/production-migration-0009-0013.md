@@ -14,7 +14,7 @@ Status: **executed 2026-11-02, verified.** This is the public record. Provider i
 |---|---|
 | Production target identified | By correlating live page requests with database compute activity (three times), then confirming the production deployment and its database variables were unchanged |
 | Applied history | `0001`–`0008`, all finished; `npm run database:evidence -- history` returned `ok: true` (an ordered prefix of master, checksums equal) |
-| `0009`–`0013` content | Additive only: new tables, new enum values, a defaulted column. `0013`'s single `UPDATE` targets a table created in `0012` |
+| `0009`–`0013` content | Nothing dropped or renamed. New tables, enum values and indexes. Columns added to tables that predate `0009`: two `NOT NULL` with defaults (`Account.account_type`, `Contact.email_verified`) and two nullable (`WebhookEvent`); `0013` also adds nullable columns to tables created in `0012`. `0011` adds unique indexes on existing tables, `Call(account_id, provider, provider_call_id)` and `WebhookEvent(provider, provider_event_id)`, which fail if duplicate rows already exist; the rehearsal on a copy of production's data applied them cleanly. `0013`'s single `UPDATE` targets a table created in `0012` |
 | Data needed by the page | The migrations insert no rows. The page reads only `AgentProfile`; knowledge comes from code fixtures. The internal-demo account did not exist |
 
 The read-only check procedure is [`production-migration-status-check.md`](./production-migration-status-check.md).

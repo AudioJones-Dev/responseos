@@ -1732,7 +1732,9 @@
       "progress": 100,
       "priority": "High",
       "start": "2026-11-02",
-      "due": "2026-11-02"
+      "due": "2026-11-02",
+      "ref": 239,
+      "refType": "pull"
     },
     {
       "id": "SEO-01",
