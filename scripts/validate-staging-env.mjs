@@ -14,7 +14,7 @@ export const CANONICAL_STAGING_DATABASE = Object.freeze({
   databaseName: "neondb",
 });
 
-const DATABASE_IDENTITY_NAME = "RESPONSEOS_DATABASE_IDENTITY";
+export const DATABASE_IDENTITY_NAME = "RESPONSEOS_DATABASE_IDENTITY";
 const DATABASE_URL_NAMES = ["DATABASE_URL", "DIRECT_URL"];
 
 export const REQUIRED_STAGING_NAMES = [
@@ -114,14 +114,14 @@ function targetsCanonicalCustomEnvironment(entry) {
   );
 }
 
-function matchingCustomEnvironmentEntries(entries, name) {
+export function matchingCustomEnvironmentEntries(entries, name) {
   return entries.filter(
     (entry) =>
       entry?.key === name && targetsCanonicalCustomEnvironment(entry),
   );
 }
 
-function parseNeonTarget(value) {
+export function parseNeonTarget(value) {
   if (!hasValue(value)) {
     return undefined;
   }
@@ -342,6 +342,13 @@ export function validateCanonicalStagingDatabaseSource(
     );
   }
 
+  errors.push(...canonicalNeonMetadataErrors(neonMetadata));
+  return errors;
+}
+
+// Neon API evidence that the canonical endpoint and database belong to the staging branch.
+export function canonicalNeonMetadataErrors(neonMetadata) {
+  const errors = [];
   const project = unwrapMetadata(neonMetadata, "project");
   const branch = unwrapMetadata(neonMetadata, "branch");
   const endpoints = neonMetadata?.endpoints?.endpoints;
