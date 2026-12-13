@@ -1801,7 +1801,7 @@ The cost is real and is not softened here: **capability authoring remains an eng
 
 ## ADR-0063 — CI blocks on production-dependency advisories; the full audit reports until the dev-only `braces` advisory has a fix
 
-**Status.** Accepted · 2026-10-08 · Owner-authorized. Changes the CI audit gate only; no runtime, provider, or deploy behavior changes.
+**Status.** **Exited 2026-12-13** (decision 4): the single blocking full audit is restored; see *Exit* below. Originally Accepted · 2026-10-08 · Owner-authorized. Changes the CI audit gate only; no runtime, provider, or deploy behavior changes.
 
 **Context.** Both CI jobs ran `npm audit --audit-level=high` as a blocking step. On 2026-10-08 new advisories turned every PR and `master` red: a critical and several high findings in `next` 16.3.4, high findings in `sharp` 0.35.4 and `source-map-js`, a moderate one in `fast-uri`, and high GHSA-vfj7-8cjw-p6xm in `braces`. The production findings have patched releases. `braces` does not: the advisory covers every published version (≤3.0.3), and it reaches the tree only through dev tooling (`eslint-config-next` → `@next/eslint-plugin-next` → `fast-glob` → `micromatch` → `braces`). npm's only offered remedy is downgrading `eslint-config-next` to 14.x, which would mismatch Next 16. With the gate unchanged, no PR can go green until upstream ships a fix, while the code actually deployed is vulnerable now.
 
@@ -1815,6 +1815,8 @@ The cost is real and is not softened here: **capability authoring remains an eng
 **§21 checklist.** Layer: delivery/CI governance; no product capability. Build vs. buy: unchanged (npm audit). It keeps evidence (the full report still runs on every PR) and touches no tenant data. Public claims: none. Required now: CI is red repo-wide and the deployed site runs the vulnerable `next`; the production fix cannot merge under the old gate.
 
 **Consequences.** A high dev-only advisory no longer blocks merges; it shows up as a failed non-blocking step that reviewers must read. That is a real loosening and is bounded by decision 4. The parallel audit-policy work in #197 can supersede this ADR.
+
+**Exit (2026-12-13, owner-authorized).** No patched `braces` was published, but GitHub withdrew GHSA-vfj7-8cjw-p6xm on 2026-10-23 (`withdrawn_at` 2026-10-23T12:53:02Z), and `npm audit` no longer reports it. The owner treats the withdrawal as meeting decision 4. By then the report-only full audit was failing on a different dev-only finding: `cross-spawn` 7.0.6 (via `eslint`) under GHSA-ghv9-86vm-4v8m (critical), GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f (high), all fixed by 7.1.1. The lockfile moves `cross-spawn` to 7.1.2 and nothing else; `package.json` is unchanged. `validate` again runs one blocking `npm audit --audit-level=high`; `integration` keeps its production-only blocking audit. No ignore list or override was added. A future dev-only advisory without a fix needs its own decision.
 
 ---
 

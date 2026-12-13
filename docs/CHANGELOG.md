@@ -8,6 +8,13 @@ All notable changes to this repo. Newest first. Format is a lightweight take on 
 
 > Project versioning is **internal milestone** (v0.1, v0.2 Phase A–D, …) rather than semver. See [`ROADMAP.md`](./ROADMAP.md) for the version table and what each milestone means.
 
+## Unreleased — ci: restore the blocking full dependency audit (ADR-0063 exit)
+
+- **Why:** the `braces` advisory GHSA-vfj7-8cjw-p6xm that made the full audit report-only was withdrawn on 2026-10-23. The report-only audit was meanwhile failing on dev-only `cross-spawn` 7.0.6 (GHSA-ghv9-86vm-4v8m critical; GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f high).
+- **Done:** lockfile moves `cross-spawn` 7.0.6 → 7.1.2 (only package changed; `package.json` untouched). `validate` runs one blocking `npm audit --audit-level=high`; the report-only step is removed. `integration` keeps its production audit.
+- **Docs:** ADR-0063 marked exited; SECURITY.md accepted-risk entry closed.
+- **Not changed:** runtime code, other dependencies, deploy configuration.
+
 ## Unreleased — ops: bring production's database to 0013 and restore the demo receptionist
 
 - **Problem:** `/demo/receptionist` on responseos.pro had logged `P2021` (table missing) since at least 2026-10-26. Production's database stopped at migration `0008`, so `AgentProfile` (`0009`) and `ProspectIntake` (`0011`) did not exist.
