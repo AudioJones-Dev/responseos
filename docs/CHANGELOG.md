@@ -1,5 +1,9 @@
 # Changelog — ResponseOS
 
+- Unreleased — Update semver, fast-uri and Vitest. Scope the minimatch override to the TypeScript parser so ESLint plugins keep their callable API without a postinstall patch.
+- PR #255 — Update Vite to 8.4.4.
+- PR #252 — Update cross-spawn to 7.1.2.
+
 - PR #256 — Require explicit auth on hosted Vercel builds, hold public audit intake pending WAF evidence, test CRM retry authorization and add [Floorplan findings and related-test guidance](ops/floorplan-review.md).
 
 - PR #211: recover the application Prisma pool after connection loss without replaying failed operations; cover transaction rollback and concurrent failures.

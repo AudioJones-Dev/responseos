@@ -32,6 +32,17 @@
   ],
   "tasks": [
     {
+      "id": "QA-DEPS-01",
+      "phase": "Tech Debt & Hardening",
+      "title": "Patch semver, Vitest and fast-uri and retire the minimatch install patch",
+      "owner": "Codex",
+      "status": "In Progress",
+      "progress": 40,
+      "priority": "High",
+      "start": "2026-12-19",
+      "due": "2026-12-19"
+    },
+    {
       "id": "QA-READINESS-01",
       "ref": 256,
       "refType": "pull",
