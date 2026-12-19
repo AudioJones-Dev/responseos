@@ -33,6 +33,8 @@
   "tasks": [
     {
       "id": "QA-READINESS-01",
+      "ref": 256,
+      "refType": "pull",
       "phase": "Tech Debt & Hardening",
       "title": "Guard hosted builds, verify CRM retries and record Floorplan review",
       "owner": "Codex",

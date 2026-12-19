@@ -1,6 +1,6 @@
 # Changelog — ResponseOS
 
-- Unreleased — Require explicit auth on hosted Vercel builds, hold public audit intake pending WAF evidence, test CRM retry authorization and add [Floorplan findings and related-test guidance](ops/floorplan-review.md).
+- PR #256 — Require explicit auth on hosted Vercel builds, hold public audit intake pending WAF evidence, test CRM retry authorization and add [Floorplan findings and related-test guidance](ops/floorplan-review.md).
 
 - PR #211: recover the application Prisma pool after connection loss without replaying failed operations; cover transaction rollback and concurrent failures.
 
