@@ -1,3 +1,5 @@
+import { isHostedVercel } from "./auth-required";
+
 /**
  * Public-route classification shared by `proxy.ts` (the Clerk route-protection
  * seam) and its tests. A path is public when it is the marketing/landing
@@ -40,7 +42,7 @@ const PUBLIC_PREFIXES: readonly string[] = [
 export function isPublicAuditIntakeEnabled(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): boolean {
-  return env.RESPONSEOS_PUBLIC_AUDIT_INTAKE_ENABLED === "true";
+  return env.RESPONSEOS_PUBLIC_AUDIT_INTAKE_ENABLED === "true" && !isHostedVercel(env);
 }
 
 export function isPublicPath(

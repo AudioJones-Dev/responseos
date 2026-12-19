@@ -32,6 +32,17 @@
   ],
   "tasks": [
     {
+      "id": "QA-READINESS-01",
+      "phase": "Tech Debt & Hardening",
+      "title": "Guard hosted builds, verify CRM retries and record Floorplan review",
+      "owner": "Codex",
+      "status": "Review",
+      "progress": 90,
+      "priority": "High",
+      "start": "2026-12-19",
+      "due": "2026-12-19"
+    },
+    {
       "id": "G-14",
       "phase": "Tech Debt & Hardening",
       "title": "Apply owner-approved copy redlines (claims, naming, CTA)",

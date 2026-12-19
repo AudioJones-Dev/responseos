@@ -15,6 +15,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:related": "vitest related --run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "config:validate": "node scripts/config/validate-environment.mjs --repository",
     "config:plan:production": "node scripts/config/build-promotion-plan.mjs infra/environments/staging/environment.json infra/environments/production/environment.template.json infra/environments/promotion/staging-to-production.rules.json",
