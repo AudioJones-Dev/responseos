@@ -1,4 +1,14 @@
 import type { NextConfig } from "next";
+import { isHostedVercel } from "./lib/auth/auth-required";
+
+if (isHostedVercel(process.env)) {
+  if (!/^(1|true|yes|on)$/i.test(process.env.RESPONSEOS_REQUIRE_AUTH ?? "")) {
+    throw new Error("Hosted builds require RESPONSEOS_REQUIRE_AUTH=true.");
+  }
+  if (process.env.RESPONSEOS_PUBLIC_AUDIT_INTAKE_ENABLED === "true") {
+    throw new Error("Public audit intake is on hold pending reviewed WAF 429 evidence (ADR-0047).");
+  }
+}
 
 /**
  * Security headers for the public demo deploy (D6, gap doc
