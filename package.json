@@ -8,7 +8,6 @@
     "npm": "11.16.0"
   },
   "scripts": {
-    "postinstall": "node scripts/patch-minimatch-cjs-compat.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -47,7 +46,7 @@
     "@types/node": "24.13.3",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@vitest/coverage-v8": "^4.1.11",
+    "@vitest/coverage-v8": "^4.1.12",
     "ajv": "^8.20.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
@@ -56,14 +55,16 @@
     "tailwindcss": "^4",
     "tsx": "^4.22.4",
     "typescript": "^5",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   },
   "overrides": {
     "deepmerge-ts": "8.0.1",
     "effect": "3.22.6",
-    "fast-uri": "3.1.8",
+    "fast-uri": "3.1.9",
     "js-yaml": "4.3.2",
-    "minimatch": "10.2.5",
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "11.0.19"
+    },
     "nanoid": "3.3.18",
     "postcss": "8.5.23",
     "sharp": "0.35.5"
