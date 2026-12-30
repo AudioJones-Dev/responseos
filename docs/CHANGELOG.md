@@ -1,5 +1,7 @@
 # Changelog — ResponseOS
 
+- #263 — Verify that a missing booking contact returns `contact_mismatch` so a generic booking conflict cannot satisfy the regression test.
+
 - #262 — Commit professional appointment creation and opportunity linking in one transaction to prevent duplicate appointments across workers.
 
 - #261 — Require single-use callback and slot confirmations in the mock professional receptionist service. Reject unknown slots and guard against duplicate bookings within one process.
