@@ -155,6 +155,14 @@ async function applyEvent(
 
   const finalized = params.event.data.event_type === "call.conversation_insights.generated";
   const timestamp = dateValue(params.event.data.occurred_at, new Date(NaN));
+  if (finalized && !Number.isFinite(timestamp.getTime())) {
+    await setWebhookProcessStatus({
+      id: params.webhookEventId,
+      process_status: "rejected",
+      process_error: "invalid_insights_timestamp",
+    });
+    return { callId: null, finalized: false };
+  }
   const prior = existing && await db.workflowRun.findFirst({
     where: { account_id: params.accountId, workflow_run_id: `telnyx-insights:${existing.id}` },
     select: { started_at: true },

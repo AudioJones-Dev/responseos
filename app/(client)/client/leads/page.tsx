@@ -106,7 +106,7 @@ export default async function ClientLeadsPage() {
                   {!queue.has(l.id) ? "—" : queue.get(l.id)?.owner ? (
                     <>{queue.get(l.id)?.owner}<br />{queue.get(l.id)?.callback
                       ? `Verify readback ${queue.get(l.id)?.callback}`
-                      : "No verified callback · do not dial"}</>
+                      : "Do not dial without owner verification"}</>
                   ) : (
                     <form action={takeOwnership}>
                       <button className="underline" name="lead" value={l.id}>Take ownership</button>

@@ -30,7 +30,7 @@ describe("Telnyx canonical normalization", () => {
     const tenant = "org_mock_1";
     const send = async (id: string, minute: number, answer: string) => {
       const event = { data: { id, event_type: "call.conversation_insights.generated",
-        occurred_at: `2026-12-01T01:0${minute}:00Z`, payload: {
+        occurred_at: minute === 0 ? undefined : `2026-12-01T01:0${minute}:00Z`, payload: {
           call_control_id: "dispatch-test", from: "+12025550123", to: demoNumber,
           summary: id, qualification: { urgency: minute === 2 ? "urgent" : "low", status: "qualified" },
           transcript: answer ? [{ role: "caller", content: "Actually call +12025550150 for urgent AC repair." },
@@ -41,6 +41,9 @@ describe("Telnyx canonical normalization", () => {
       if (!receipt.ok) throw new Error(receipt.error.message);
       return normalizeTelnyxEvent({ accountId: tenant, demoNumber, webhookEventId: receipt.data.id, event });
     };
+    expect(await send("undated", 0, "No")).toEqual({ callId: null, finalized: false });
+    expect(await send("invalid", 99, "No")).toEqual({ callId: null, finalized: false });
+    expect(await prisma.call.count({ where: { account_id: tenant, provider_call_id: "dispatch-test" } })).toBe(0);
     await Promise.all([send("old", 1, "No"), send("current", 2, "Yes")]);
     expect((await send("late", 1, "No")).finalized).toBe(false);
     expect((await send("equal", 2, "No")).finalized).toBe(false);
