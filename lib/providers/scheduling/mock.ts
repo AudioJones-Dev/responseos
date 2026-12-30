@@ -28,6 +28,9 @@ export class MockSchedulingProvider implements SchedulingProvider {
   }
 
   async bookSlot(request: SchedulingBookingRequest): Promise<SchedulingBooking> {
+    if (!FIXED_SLOTS.some(slot => slot.slotId === request.slotId)) {
+      throw new Error("Unknown scheduling slot")
+    }
     return {
       providerBookingId: `mock-booking:${request.accountId}:${request.bookingId}`,
       accountId: request.accountId,

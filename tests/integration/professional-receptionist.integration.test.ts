@@ -357,7 +357,24 @@ describe("scheduling from the receptionist", () => {
     expect(captured.ok).toBe(true);
     if (!captured.ok) return;
 
-    const booked = await bookProfessionalAppointment({
+    const { prepareMeeting, answerReadback, prepareCallback } = await import("@/lib/professional/confirmation");
+    const callback = {
+      accountId: DEMO_ACCOUNT, contactId: "contact_tyrone_recruiter_1",
+      opportunityType: "employment" as const, recruiterPhone: "+12025550100",
+    };
+    expect((await captureProfessionalOpportunity(callback)).ok).toBe(false);
+    const original = prepareCallback(callback)!;
+    answerReadback(original, "correct");
+    answerReadback(original, "yes");
+    expect((await captureProfessionalOpportunity({ ...callback, confirmation: original })).ok).toBe(false);
+    const corrected = { ...callback, recruiterPhone: "+12025550101" };
+    const phone = prepareCallback(corrected)!;
+    expect(phone.prompt).toContain("+ 1 2 0 2 5 5 5 0 1 0 1");
+    answerReadback(phone, "yes");
+    expect((await captureProfessionalOpportunity({ ...corrected, confirmation: phone })).ok).toBe(true);
+    expect((await captureProfessionalOpportunity({ ...corrected, confirmation: phone })).ok).toBe(false);
+
+    const request = {
       accountId: DEMO_ACCOUNT,
       contactId: "contact_tyrone_recruiter_1",
       opportunityId: captured.data.opportunity.id,
@@ -367,7 +384,29 @@ describe("scheduling from the receptionist", () => {
       inviteeEmail: "jane.smith@northwind.example",
       title: "Recruiter screen — Jane Smith",
       policy,
-    });
+    } as const;
+    const offer = (slotId = "slot-1") => prepareMeeting({ ...request, slotId }, "2026-01-02T00:00:00Z", "2026-01-03T00:00:00Z");
+    const beforeBooking = await prisma.appointment.count();
+    expect(await offer("invented")).toBeNull();
+    expect((await bookProfessionalAppointment(request)).ok).toBe(false);
+    const cancelled = (await offer())!;
+    answerReadback(cancelled, "cancel");
+    expect((await bookProfessionalAppointment({ ...request, confirmation: cancelled })).ok).toBe(false);
+    const changed = (await offer())!;
+    answerReadback(changed, "yes");
+    expect((await bookProfessionalAppointment({ ...request, slotId: "invented", confirmation: changed })).ok).toBe(false);
+    expect(await prisma.appointment.count()).toBe(beforeBooking);
+    const confirmation = (await offer())!;
+    answerReadback(confirmation, "yes");
+    const [booked, duplicate] = await Promise.all([
+      bookProfessionalAppointment({ ...request, confirmation }),
+      bookProfessionalAppointment({ ...request, confirmation }),
+    ]);
+    expect(duplicate.ok).toBe(false);
+    const retry = (await offer())!;
+    answerReadback(retry, "yes");
+    expect((await bookProfessionalAppointment({ ...request, confirmation: retry })).ok).toBe(false);
+    expect(await prisma.appointment.count()).toBe(beforeBooking + 1);
     expect(booked.ok).toBe(true);
     if (!booked.ok) return;
     expect(booked.data.appointment.account_id).toBe(DEMO_ACCOUNT);
