@@ -1,5 +1,7 @@
 # Changelog — ResponseOS
 
+- #262 — Commit professional appointment creation and opportunity linking in one transaction to prevent duplicate appointments across workers.
+
 - #261 — Require single-use callback and slot confirmations in the mock professional receptionist service. Reject unknown slots and guard against duplicate bookings within one process.
 
 - PR #260 — Fix the client and demo dashboards showing the previous month when a reporting period starts at midnight UTC.

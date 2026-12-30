@@ -421,6 +421,38 @@ describe("scheduling from the receptionist", () => {
     expect(linked.data.status).toBe("scheduled");
   });
 
+  test("a failed insert rolls back and only one independent booking commits", async () => {
+    const { saveProfessionalBooking } = await import("@/lib/data/appointments");
+    const contactId = "contact_tyrone_recruiter_1";
+    const captured = await captureProfessionalOpportunity({
+      accountId: DEMO_ACCOUNT, contactId, opportunityType: "employment",
+    });
+    if (!captured.ok) throw new Error(captured.error.code);
+    const opportunityId = captured.data.opportunity.id;
+    const entry = {
+      accountId: DEMO_ACCOUNT, contactId, opportunityId,
+      externalEventId: `mock-booking:${DEMO_ACCOUNT}:${opportunityId}`,
+      title: "Independent attempts", notes: "Test",
+      startTime: new Date("2026-01-02T15:00:00Z"), endTime: new Date("2026-01-02T15:30:00Z"),
+    };
+    const before = await prisma.appointment.count();
+    const read = () => prisma.professionalOpportunity.findFirstOrThrow({
+      where: { id: opportunityId, account_id: DEMO_ACCOUNT },
+    });
+    expect((await saveProfessionalBooking({ ...entry, contactId: "missing" })).ok).toBe(false);
+    expect((await saveProfessionalBooking({ ...entry, startTime: new Date(NaN) })).ok).toBe(false);
+    expect(await read()).toMatchObject({ status: captured.data.opportunity.status, appointment_id: null });
+    expect(await prisma.appointment.count()).toBe(before);
+
+    const attempts = await Promise.all([saveProfessionalBooking(entry), saveProfessionalBooking(entry)]);
+    const winner = attempts.find(result => result.ok);
+    if (!winner?.ok) throw new Error("Neither booking committed");
+    expect(attempts.filter(result => !result.ok)).toMatchObject([{ error: { code: "booking_conflict" } }]);
+    expect(await saveProfessionalBooking(entry)).toMatchObject({ ok: false, error: { code: "booking_conflict" } });
+    expect(await read()).toMatchObject({ status: "scheduled", appointment_id: winner.data.id });
+    expect(await prisma.appointment.count()).toBe(before + 1);
+  });
+
   test("an out-of-scope opportunity is rejected before any booking or appointment is written", async () => {
     const before = await prisma.appointment.count();
     const denied = await bookProfessionalAppointment({

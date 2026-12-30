@@ -1,8 +1,7 @@
 import "@/lib/serverOnlyGuard";
 import { recordAuditLog } from "@/lib/data/auditLogs";
-import { createAppointment } from "@/lib/data/appointments";
+import { saveProfessionalBooking } from "@/lib/data/appointments";
 import {
-  attachAppointmentToOpportunity,
   createProfessionalOpportunity,
   getProfessionalOpportunityById,
 } from "@/lib/data/professionalOpportunities";
@@ -170,10 +169,9 @@ export async function requestProfessionalEscalation(input: {
  * The appointment type must be one the answering profile allows —
  * a demo-mode profile cannot book a hiring-manager interview.
  *
- * Every check that can reject the request runs *before* the first side
- * effect. Validating the opportunity afterwards would leave an orphan
- * appointment — and, once a non-mock scheduler is wired, an orphan
- * provider booking — behind a returned error.
+ * The mock scheduler is deterministic and has no external side effects.
+ * Database persistence rechecks eligibility inside the transaction.
+ * A live scheduler would also need provider-side idempotency.
  */
 export async function bookProfessionalAppointment(input: MeetingRequest): Promise<Result<{ appointment: Appointment }>> {
   const key = JSON.stringify([input.accountId, input.opportunityId]);
@@ -245,24 +243,17 @@ async function bookOnce(input: MeetingRequest): Promise<Result<{ appointment: Ap
     return err("booking_mismatch", "Scheduler did not confirm the requested appointment.");
   }
 
-  const appointment = await createAppointment({
+  const appointment = await saveProfessionalBooking({
     accountId: input.accountId,
     contactId: input.contactId,
-    calendarProvider: "manual",
+    opportunityId: input.opportunityId,
     externalEventId: booking.providerBookingId,
     title: input.title,
     startTime: new Date(booking.startsAt),
     endTime: new Date(booking.endsAt),
-    status: "scheduled",
     notes: `Booked by the ResponseOS professional receptionist (${input.appointmentType}).`,
   });
   if (!appointment.ok) return appointment;
-
-  const linked = await attachAppointmentToOpportunity({
-    opportunityId: input.opportunityId,
-    appointmentId: appointment.data.id,
-  });
-  if (!linked.ok) return linked;
 
   return ok({ appointment: appointment.data });
 }

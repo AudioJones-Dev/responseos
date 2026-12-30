@@ -32,6 +32,19 @@
   ],
   "tasks": [
     {
+      "id": "QA-BOOKING-02",
+      "ref": 262,
+      "refType": "pull",
+      "phase": "Tech Debt & Hardening",
+      "title": "Prevent duplicate professional appointments across workers",
+      "owner": "Codex",
+      "status": "Review",
+      "progress": 90,
+      "priority": "High",
+      "start": "2026-12-30",
+      "due": "2026-12-30"
+    },
+    {
       "id": "QA-CONFIRM-01",
       "ref": 261,
       "refType": "pull",
