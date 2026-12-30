@@ -1,6 +1,6 @@
 # Changelog — ResponseOS
 
-- Fix the client and demo dashboards showing the previous month when a reporting period starts at midnight UTC.
+- PR #260 — Fix the client and demo dashboards showing the previous month when a reporting period starts at midnight UTC.
 
 - PR #259 — Document call ingestion, CRM retries, estimated revenue, prospect onboarding and retention in the [architecture guide](architecture.md).
 
