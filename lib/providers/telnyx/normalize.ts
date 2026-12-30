@@ -66,6 +66,11 @@ function qualificationStatus(value: unknown): "qualified" | "maybe" | "unqualifi
   return "maybe";
 }
 
+function normalizeUrgency(value: unknown) {
+  if (value === "urgent" || value === "high") return "high" as const;
+  if (value === "low" || value === "medium") return value;
+}
+
 function boundedScore(value: unknown, status: string): number {
   const numeric = typeof value === "number" ? value : Number(value);
   if (Number.isFinite(numeric)) return Math.max(0, Math.min(100, Math.round(numeric)));
@@ -97,6 +102,29 @@ export async function normalizeTelnyxEvent(params: {
     return { callId: null, finalized: false };
   }
 
+  return db.$transaction(async (tx) => {
+    const key = JSON.stringify([params.accountId, providerCallId]);
+    await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+    return applyEvent(tx, params, providerCallId);
+  });
+}
+
+async function applyEvent(
+  db: import("@prisma/client").Prisma.TransactionClient,
+  params: Parameters<typeof normalizeTelnyxEvent>[0],
+  providerCallId: string,
+) {
+  const payload = params.event.data.payload;
+  async function setWebhookProcessStatus(data: {
+    id: string;
+    process_status: "processed" | "rejected";
+    process_error?: string;
+  }) {
+    await db.webhookEvent.update({
+      where: { id: data.id, account_id: params.accountId, signature_valid: true },
+      data: { process_status: data.process_status, process_error: data.process_error ?? null, processed_at: new Date() },
+    });
+  }
   const existing = await db.call.findUnique({
     where: {
       account_id_provider_provider_call_id: {
@@ -125,6 +153,25 @@ export async function normalizeTelnyxEvent(params: {
     return { callId: null, finalized: false };
   }
 
+  const finalized = params.event.data.event_type === "call.conversation_insights.generated";
+  const timestamp = dateValue(params.event.data.occurred_at, new Date(NaN));
+  if (finalized && !Number.isFinite(timestamp.getTime())) {
+    await setWebhookProcessStatus({
+      id: params.webhookEventId,
+      process_status: "rejected",
+      process_error: "invalid_insights_timestamp",
+    });
+    return { callId: null, finalized: false };
+  }
+  const prior = existing && await db.workflowRun.findFirst({
+    where: { account_id: params.accountId, workflow_run_id: `telnyx-insights:${existing.id}` },
+    select: { started_at: true },
+  });
+  const cutoff = prior?.started_at ?? (existing?.summary ? existing.ended_at : null);
+  if (existing && (prior && !finalized || finalized && cutoff && !(timestamp > cutoff))) {
+    await setWebhookProcessStatus({ id: params.webhookEventId, process_status: "processed" });
+    return { callId: existing.id, finalized: false };
+  }
   const insight = insightsFrom(payload);
   let contactId = existing?.contact_id ?? null;
   if (!contactId && fromNumber !== "unavailable") {
@@ -150,7 +197,7 @@ export async function normalizeTelnyxEvent(params: {
     eventType === "call.hangup" ||
     eventType === "call.conversation.ended" ||
     eventType === "call.conversation_insights.generated";
-  const finalized = eventType === "call.conversation_insights.generated";
+
   const occurredAt = dateValue(params.event.data.occurred_at, new Date());
   const startedAt = dateValue(payload.start_time, existing?.started_at ?? occurredAt);
   const endedAt = completed ? dateValue(payload.end_time, occurredAt) : existing?.ended_at;
@@ -196,6 +243,17 @@ export async function normalizeTelnyxEvent(params: {
     },
   });
 
+  if (finalized) {
+    const workflow_run_id = `telnyx-insights:${call.id}`;
+    const receipt = { started_at: occurredAt, ended_at: new Date(), trigger_event_id: params.webhookEventId };
+    await db.workflowRun.upsert({
+      where: { workflow_run_id, account_id: params.accountId },
+      create: { ...receipt, workflow_run_id, account_id: params.accountId,
+        workflow_id: "telnyx-insights", provider: "internal", status: "completed" },
+      update: receipt,
+    });
+  }
+
   if (transcript) {
     await db.callTranscript.upsert({
       where: { call_id: call.id },
@@ -239,6 +297,7 @@ export async function normalizeTelnyxEvent(params: {
         event_type: status === "qualified" ? "qualified_lead" : "follow_up_needed",
         status: status === "qualified" ? "qualified" : "unqualified",
         notes: insight.nextAction ?? lead.notes,
+        urgency: normalizeUrgency(insight.qualification?.urgency) ?? lead.urgency,
       },
     });
     await db.leadQualification.upsert({
