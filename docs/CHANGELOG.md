@@ -1,5 +1,7 @@
 # Changelog — ResponseOS
 
+- #264 — Preserve newer Telnyx insights, expose a single callback owner and stop blind CRM task retries after uncertain delivery. Offline validation only.
+
 - #263 — Verify that a missing booking contact returns `contact_mismatch` so a generic booking conflict cannot satisfy the regression test.
 
 - #262 — Commit professional appointment creation and opportunity linking in one transaction to prevent duplicate appointments across workers.

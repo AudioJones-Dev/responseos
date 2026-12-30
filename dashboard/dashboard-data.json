@@ -31,6 +31,7 @@
     "Launch / Demo Deploy"
   ],
   "tasks": [
+    {"id":"QA-R2-01","ref":264,"refType":"pull","title":"Protect corrected call evidence and reconcile CRM receipts","phase":"Tech Debt & Hardening","owner":"Codex","priority":"High","status":"Review","progress":90,"start":"2026-12-30","due":"2026-12-31"},
     {
       "id": "QA-BOOKING-03",
       "ref": 263,

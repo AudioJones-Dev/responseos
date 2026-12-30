@@ -77,6 +77,7 @@ export async function runCrmSyncForCall(params: {
   const provider = params.providerOverride ?? getCrmProvider();
   const operationKey = `crm-call:${params.accountId}:${params.callId}`;
   let claimed = false;
+  let taskUncertain = false;
 
   try {
     let operation = await db.crmSyncOperation.upsert({
@@ -93,12 +94,13 @@ export async function runCrmSyncForCall(params: {
     if (operation.status !== "pending" && operation.status !== "retryable_failed") {
       return ok(toView(operation));
     }
+    taskUncertain = operation.last_error_code === "task_delivery_unknown";
     const claim = await db.crmSyncOperation.updateMany({
-      where: { id: operation.id, account_id: params.accountId, status: { in: ["pending", "retryable_failed"] } },
+      where: { id: operation.id, account_id: params.accountId, attempt_count: operation.attempt_count, status: { in: ["pending", "retryable_failed"] } },
       data: {
         status: "processing",
         attempt_count: { increment: 1 },
-        last_error_code: null,
+        last_error_code: taskUncertain ? "task_delivery_unknown" : null,
         last_error_redacted: null,
         next_attempt_at: null,
       },
@@ -214,23 +216,32 @@ export async function runCrmSyncForCall(params: {
       providerContactId,
     );
 
-    if (
-      qualification?.qualification_status === "qualified" &&
-      !operation.provider_task_id
-    ) {
-      const task =
-        (await provider.findFollowUpTask(evidenceReference)) ??
-        (await provider.createFollowUpTask({
+    if ((taskUncertain || qualification?.qualification_status === "qualified") && !operation.provider_task_id) {
+      let task = await provider.findFollowUpTask(evidenceReference);
+      // A negative lookup after a lost receipt may reflect provider indexing lag.
+      if (!task && taskUncertain) {
+        operation = await db.crmSyncOperation.update({
+          where: { id: operation.id, account_id: params.accountId },
+          data: { status: "review_required", last_error_code: "task_delivery_unknown",
+            last_error_redacted: "Reconcile task by evidence reference before resubmission.", next_attempt_at: null },
+        });
+        return ok(toView(operation));
+      }
+      if (!task) {
+        taskUncertain = true;
+        task = await provider.createFollowUpTask({
           contactId: providerContactId,
           dueAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
           sanitizedSummary,
           nextAction: sanitizedNextAction ?? "Review and contact the qualified caller.",
           evidenceReference,
-        }));
+        });
+      }
       operation = await db.crmSyncOperation.update({
         where: { id: operation.id, account_id: params.accountId },
-        data: { provider_task_id: task.providerTaskId },
+        data: { provider_task_id: task.providerTaskId, last_error_code: null },
       });
+      taskUncertain = false;
     }
     if (operation.provider_task_id) {
       await provider.associateContact(
@@ -252,8 +263,8 @@ export async function runCrmSyncForCall(params: {
       where: { operation_key: operationKey, account_id: params.accountId },
       data: {
         status: "retryable_failed",
-        last_error_code: safe.code,
-        last_error_redacted: safe.message,
+        last_error_code: taskUncertain ? "task_delivery_unknown" : safe.code,
+        last_error_redacted: taskUncertain ? "Task delivery requires reconciliation." : safe.message,
         next_attempt_at: new Date(Date.now() + 5 * 60 * 1000),
       },
     }).catch(() => null);

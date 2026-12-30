@@ -51,12 +51,23 @@ const urgencyTone: Record<LeadUrgency, "danger" | "warning" | "neutral"> = {
   low: "neutral",
 };
 
+import { revalidatePath } from "next/cache";
+import { claimDispatch, dispatchQueue } from "@/lib/data/dispatcher";
+
+async function takeOwnership(form: FormData) {
+  "use server";
+  const id = form.get("lead");
+  if (typeof id === "string" && id) await claimDispatch(id);
+  revalidatePath("/client/leads");
+}
+
 export default async function ClientLeadsPage() {
   const org = await getCurrentAccount();
   const result = await Leads.listLeads({
     accountId: org?.id ?? FALLBACK_ACCOUNT_ID,
   });
   const leads = result.ok ? result.data : [];
+  const queue = await dispatchQueue(leads.map(l => l.id));
 
   return (
     <>
@@ -73,7 +84,7 @@ export default async function ClientLeadsPage() {
         />
       ) : (
         <Table>
-          <THead columns={["Job Type", "Status", "Urgency", "Source"]} />
+          <THead columns={["Job Type", "Status", "Urgency", "Source", "Callback owner"]} />
           <TBody>
             {leads.map((l) => (
               <TR key={l.id}>
@@ -91,6 +102,17 @@ export default async function ClientLeadsPage() {
                   />
                 </TD>
                 <TD>{l.source}</TD>
+                <TD>
+                  {!queue.has(l.id) ? "—" : queue.get(l.id)?.owner ? (
+                    <>{queue.get(l.id)?.owner}<br />{queue.get(l.id)?.callback
+                      ? `Verify readback ${queue.get(l.id)?.callback}`
+                      : "No verified callback · do not dial"}</>
+                  ) : (
+                    <form action={takeOwnership}>
+                      <button className="underline" name="lead" value={l.id}>Take ownership</button>
+                    </form>
+                  )}
+                </TD>
               </TR>
             ))}
           </TBody>

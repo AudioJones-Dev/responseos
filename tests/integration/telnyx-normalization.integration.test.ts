@@ -24,6 +24,47 @@ describe("Telnyx canonical normalization", () => {
   beforeEach(resetAndSeedTestDb);
   afterAll(disconnectTestDb);
 
+  test("orders concurrent finals and limits callback evidence to one authorized owner", async () => {
+    const { vi } = await import("vitest");
+    const { claimDispatch, dispatchQueue } = await import("@/lib/data/dispatcher");
+    const tenant = "org_mock_1";
+    const send = async (id: string, minute: number, answer: string) => {
+      const event = { data: { id, event_type: "call.conversation_insights.generated",
+        occurred_at: `2026-12-01T01:0${minute}:00Z`, payload: {
+          call_control_id: "dispatch-test", from: "+12025550123", to: demoNumber,
+          summary: id, qualification: { urgency: minute === 2 ? "urgent" : "low", status: "qualified" },
+          transcript: answer ? [{ role: "caller", content: "Actually call +12025550150 for urgent AC repair." },
+            { role: "assistant", content: "Confirm +12025550150?" }, { role: "caller", content: answer }] : [],
+        } } };
+      const receipt = await recordWebhookEvent({ account_id: tenant, provider: "telnyx", provider_event_id: id,
+        event_type: event.data.event_type, raw_body: JSON.stringify(event), signature_valid: true });
+      if (!receipt.ok) throw new Error(receipt.error.message);
+      return normalizeTelnyxEvent({ accountId: tenant, demoNumber, webhookEventId: receipt.data.id, event });
+    };
+    await Promise.all([send("old", 1, "No"), send("current", 2, "Yes")]);
+    expect((await send("late", 1, "No")).finalized).toBe(false);
+    expect((await send("equal", 2, "No")).finalized).toBe(false);
+    const call = await prisma.call.findFirstOrThrow({ where: { account_id: tenant, provider_call_id: "dispatch-test" } });
+    expect(call.summary).toBe("current");
+    const leads = await prisma.leadEvent.findMany({ where: { account_id: tenant, call_id: call.id } });
+    expect(leads).toHaveLength(1);
+    expect(leads[0].urgency).toBe("high");
+    const id = leads[0].id;
+    try {
+      vi.stubEnv("RESPONSEOS_DEV_SESSION", "client_viewer@org_mock_1");
+      expect(await claimDispatch(id)).toBe(false);
+      vi.stubEnv("RESPONSEOS_DEV_SESSION", "client_admin@org_mock_1");
+      expect((await Promise.all([claimDispatch(id), claimDispatch(id)])).filter(Boolean)).toHaveLength(1);
+      expect((await dispatchQueue([id])).get(id)).toEqual({ owner: "Sunshine Owner", callback: "+12025550150" });
+      await send("denied", 3, "No");
+      expect((await dispatchQueue([id])).get(id)?.callback).toBeUndefined();
+      await send("absent", 4, "");
+      expect((await dispatchQueue([id])).get(id)?.callback).toBeUndefined();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   test("handles insights before lifecycle events without duplicate calls", async () => {
     const insights: TelnyxWebhookEnvelope = {
       data: {

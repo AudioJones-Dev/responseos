@@ -7,6 +7,21 @@ describe("durable CRM synchronization", () => {
   beforeEach(resetAndSeedTestDb);
   afterAll(disconnectTestDb);
 
+  test.each([true, false])("lost task receipt reconciles without a second create (visible=%s)", async (visible) => {
+    const provider = new MockCrmProvider();
+    const create = vi.spyOn(provider, "createFollowUpTask").mockRejectedValueOnce(new Error("timeout"));
+    const lookup = vi.spyOn(provider, "findFollowUpTask");
+    const params = { accountId: "org_responseos_demo", callId: "call_responseos_demo", providerOverride: provider };
+    expect(await runCrmSyncForCall(params)).toMatchObject({ data: { status: "retryable_failed" } });
+    lookup.mockRejectedValueOnce(new Error("lookup unavailable"));
+    expect(await runCrmSyncForCall(params)).toMatchObject({ data: { status: "retryable_failed" } });
+    if (visible) vi.spyOn(provider as CrmProvider, "findFollowUpTask").mockResolvedValueOnce({ providerTaskId: "receipt" });
+    const status = visible ? "succeeded" : "review_required";
+    expect(await runCrmSyncForCall(params)).toMatchObject({ data: { status } });
+    expect(await runCrmSyncForCall(params)).toMatchObject({ data: { status } });
+    expect(create).toHaveBeenCalledOnce();
+  });
+
   test("concurrent retries claim one operation before provider effects", async () => {
     const provider = new MockCrmProvider();
     const contact = vi.spyOn(provider, "createContact");
