@@ -7,7 +7,7 @@ export * from "@/lib/providers/crm/mock"
 export * from "@/lib/providers/crm/hubspot"
 
 export function getCrmProvider(): CrmProvider {
-  const token = process.env.HUBSPOT_ACCESS_TOKEN
+  const token = process.env.HUBSPOT_ACCESS_TOKEN?.trim()
   if (
     process.env.RESPONSEOS_LIVE_HUBSPOT_ENABLED === "true" &&
     token
