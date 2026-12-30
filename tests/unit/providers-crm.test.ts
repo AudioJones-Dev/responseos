@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import {
   getCrmProvider,
@@ -6,6 +6,35 @@ import {
   HubSpotCrmProvider,
   type CrmProvider,
 } from "@/lib/providers/crm"
+
+describe.each(["true", "false"])("HubSpot live flag %s", (flag) => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
+
+  it.each([undefined, "", "   ", "\t", "  placeholder\n"])(
+    "only sends a lookup with an enabled nonblank token (%j)",
+    async (token) => {
+      vi.stubEnv("RESPONSEOS_LIVE_HUBSPOT_ENABLED", flag)
+      vi.stubEnv("HUBSPOT_ACCESS_TOKEN", token)
+      const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ results: [] }))
+      vi.stubGlobal("fetch", request)
+
+      const provider = getCrmProvider()
+      await provider.findFollowUpTask("test-reference")
+      if (flag === "true" && token === "  placeholder\n") {
+        expect(provider).toBeInstanceOf(HubSpotCrmProvider)
+        expect(request).toHaveBeenCalledOnce()
+        const headers = new Headers(request.mock.calls[0][1]?.headers)
+        expect(headers.get("authorization")).toBe("Bearer placeholder")
+      } else {
+        expect(provider).toBeInstanceOf(MockCrmProvider)
+        expect(request).not.toHaveBeenCalled()
+      }
+    },
+  )
+})
 
 describe("CrmProvider mock", () => {
   it("resolves to mock when HUBSPOT_ACCESS_TOKEN is absent", () => {
