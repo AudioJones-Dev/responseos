@@ -439,7 +439,10 @@ describe("scheduling from the receptionist", () => {
     const read = () => prisma.professionalOpportunity.findFirstOrThrow({
       where: { id: opportunityId, account_id: DEMO_ACCOUNT },
     });
-    expect((await saveProfessionalBooking({ ...entry, contactId: "missing" })).ok).toBe(false);
+    expect(await saveProfessionalBooking({ ...entry, contactId: "missing" })).toMatchObject({
+      ok: false,
+      error: { code: "contact_mismatch" },
+    });
     expect((await saveProfessionalBooking({ ...entry, startTime: new Date(NaN) })).ok).toBe(false);
     expect(await read()).toMatchObject({ status: captured.data.opportunity.status, appointment_id: null });
     expect(await prisma.appointment.count()).toBe(before);

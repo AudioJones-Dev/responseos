@@ -32,6 +32,19 @@
   ],
   "tasks": [
     {
+      "id": "QA-BOOKING-03",
+      "ref": 263,
+      "refType": "pull",
+      "phase": "Tech Debt & Hardening",
+      "title": "Verify the rejection reason for missing booking contacts",
+      "owner": "Codex",
+      "status": "Review",
+      "progress": 90,
+      "priority": "High",
+      "start": "2026-12-30",
+      "due": "2026-12-30"
+    },
+    {
       "id": "QA-BOOKING-02",
       "ref": 262,
       "refType": "pull",
