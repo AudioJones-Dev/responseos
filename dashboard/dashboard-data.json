@@ -33,6 +33,8 @@
   "tasks": [
     {
       "id": "QA-CONFIRM-01",
+      "ref": 261,
+      "refType": "pull",
       "phase": "Tech Debt & Hardening",
       "title": "Verify professional receptionist callback and appointment confirmations",
       "owner": "Codex",
