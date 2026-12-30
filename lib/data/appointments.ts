@@ -45,6 +45,58 @@ function rowToAppointment(row: AppointmentRow): Appointment {
   };
 }
 
+export async function saveProfessionalBooking(entry: {
+  accountId: string;
+  opportunityId: string;
+  contactId: string;
+  externalEventId: string;
+  title: string;
+  startTime: Date;
+  endTime: Date;
+  notes: string;
+}): Promise<Result<Appointment>> {
+  const scope = await withTenantScope(entry.accountId);
+  if (!scope.ok) return err(scope.error.code, scope.error.message);
+  const account_id = scope.effectiveAccountId;
+  if (!account_id || account_id !== entry.accountId) return err("tenant_scope_denied", "Invalid account.");
+  if (!db) return err("not_available", "Booking requires a database connection.");
+
+  try {
+    return await db.$transaction(async (tx): Promise<Result<Appointment>> => {
+      const contact = await tx.contact.findFirst({
+        where: { id: entry.contactId, account_id }, select: { id: true },
+      });
+      if (!contact) return err("contact_mismatch", "Contact unavailable in this account.");
+
+      // PostgreSQL rechecks the predicate after a competing writer releases the row.
+      const claimed = await tx.professionalOpportunity.updateMany({
+        where: {
+          id: entry.opportunityId, account_id, appointment_id: null,
+          status: { notIn: ["scheduled", "closed"] },
+          OR: [{ contact_id: null }, { contact_id: contact.id }],
+        },
+        data: { status: "scheduled" },
+      });
+      if (!claimed.count) return err("booking_conflict", "Opportunity is no longer available for booking.");
+
+      const appointment = await tx.appointment.create({
+        data: {
+          account_id, contact_id: contact.id, external_event_id: entry.externalEventId,
+          calendar_provider: "manual", title: entry.title, start_time: entry.startTime,
+          end_time: entry.endTime, status: "scheduled", notes: entry.notes,
+        },
+      });
+      await tx.professionalOpportunity.update({
+        where: { id: entry.opportunityId, account_id },
+        data: { appointment_id: appointment.id },
+      });
+      return ok(rowToAppointment(appointment));
+    });
+  } catch (e) {
+    return errFromThrown<Appointment>(e);
+  }
+}
+
 export async function listAppointments(params: {
   accountId?: string;
 }): Promise<Result<Appointment[]>> {
