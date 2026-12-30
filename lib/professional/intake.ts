@@ -1,11 +1,11 @@
 import "@/lib/serverOnlyGuard";
 import { recordAuditLog } from "@/lib/data/auditLogs";
-import { createAppointment } from "@/lib/data/appointments";
+import { saveProfessionalBooking } from "@/lib/data/appointments";
 import {
-  attachAppointmentToOpportunity,
   createProfessionalOpportunity,
   getProfessionalOpportunityById,
 } from "@/lib/data/professionalOpportunities";
+import { consumeCallback, consumeMeeting, type Readback } from "./confirmation";
 import { err, ok, type Result } from "@/lib/data/result";
 import { withTenantScope } from "@/lib/data/session-helpers";
 import { getProfessionalHandoffProvider } from "@/lib/providers/professionalHandoff";
@@ -43,6 +43,7 @@ export async function captureProfessionalOpportunity(input: {
   recruiterName?: string;
   recruiterEmail?: string;
   recruiterPhone?: string;
+  confirmation?: Readback;
   interestLevel?: ProfessionalInterestLevel;
   sourceCallId?: string;
   sourceConversationId?: string;
@@ -56,7 +57,11 @@ export async function captureProfessionalOpportunity(input: {
     handoff: ProfessionalHandoffReceipt;
   }>
 > {
-  const created = await createProfessionalOpportunity(input);
+  const { confirmation, ...record } = input;
+  if ((record.recruiterPhone !== undefined || confirmation) && !consumeCallback(input)) {
+    return err("confirmation_required", "Confirm the callback number before saving it.");
+  }
+  const created = await createProfessionalOpportunity(record);
   if (!created.ok) return created;
 
   const opportunity = created.data;
@@ -164,12 +169,25 @@ export async function requestProfessionalEscalation(input: {
  * The appointment type must be one the answering profile allows —
  * a demo-mode profile cannot book a hiring-manager interview.
  *
- * Every check that can reject the request runs *before* the first side
- * effect. Validating the opportunity afterwards would leave an orphan
- * appointment — and, once a non-mock scheduler is wired, an orphan
- * provider booking — behind a returned error.
+ * The mock scheduler is deterministic and has no external side effects.
+ * Database persistence rechecks eligibility inside the transaction.
+ * A live scheduler would also need provider-side idempotency.
  */
-export async function bookProfessionalAppointment(input: {
+export async function bookProfessionalAppointment(input: MeetingRequest): Promise<Result<{ appointment: Appointment }>> {
+  const key = JSON.stringify([input.accountId, input.opportunityId]);
+  if (bookingInProgress.has(key)) return err("booking_pending", "Booking already in progress.");
+  bookingInProgress.add(key);
+  try {
+    return await bookOnce(input);
+  } finally {
+    bookingInProgress.delete(key);
+  }
+}
+
+const bookingInProgress = new Set<string>();
+
+type MeetingRequest = {
+  confirmation?: Readback;
   accountId: string;
   contactId: string;
   opportunityId: string;
@@ -179,7 +197,9 @@ export async function bookProfessionalAppointment(input: {
   inviteeEmail: string;
   title: string;
   policy?: AgentProfilePolicy;
-}): Promise<Result<{ appointment: Appointment }>> {
+};
+
+async function bookOnce(input: MeetingRequest): Promise<Result<{ appointment: Appointment }>> {
   const policy = input.policy ?? DEFAULT_AGENT_PROFILE_POLICY;
   if (!policy.allowedAppointmentTypes.includes(input.appointmentType)) {
     return err(
@@ -197,6 +217,16 @@ export async function bookProfessionalAppointment(input: {
     );
   }
 
+  if (opportunity.data.contact_id && opportunity.data.contact_id !== input.contactId) {
+    return err("contact_mismatch", "Contact does not match this opportunity.");
+  }
+  if (opportunity.data.appointment_id || opportunity.data.status === "scheduled") {
+    return err("already_booked", "This opportunity already has an appointment.");
+  }
+  if (opportunity.data.status === "closed") return err("closed", "Opportunity closed.");
+  const slot = await consumeMeeting(input);
+  if (!slot) return err("confirmation_required", "Confirm an available appointment slot.");
+
   const booking = await getSchedulingProvider().bookSlot({
     accountId: input.accountId,
     eventTypeId: input.appointmentType,
@@ -206,24 +236,24 @@ export async function bookProfessionalAppointment(input: {
     bookingId: input.opportunityId,
   });
 
-  const appointment = await createAppointment({
+  if (booking.status !== "confirmed" || booking.accountId !== input.accountId ||
+      booking.bookingId !== input.opportunityId || booking.eventTypeId !== input.appointmentType ||
+      booking.startsAt !== slot.startsAt || booking.endsAt !== slot.endsAt ||
+      booking.inviteeEmail !== input.inviteeEmail || booking.inviteeName !== input.inviteeName) {
+    return err("booking_mismatch", "Scheduler did not confirm the requested appointment.");
+  }
+
+  const appointment = await saveProfessionalBooking({
     accountId: input.accountId,
     contactId: input.contactId,
-    calendarProvider: "manual",
+    opportunityId: input.opportunityId,
     externalEventId: booking.providerBookingId,
     title: input.title,
     startTime: new Date(booking.startsAt),
     endTime: new Date(booking.endsAt),
-    status: "scheduled",
     notes: `Booked by the ResponseOS professional receptionist (${input.appointmentType}).`,
   });
   if (!appointment.ok) return appointment;
-
-  const linked = await attachAppointmentToOpportunity({
-    opportunityId: input.opportunityId,
-    appointmentId: appointment.data.id,
-  });
-  if (!linked.ok) return linked;
 
   return ok({ appointment: appointment.data });
 }
