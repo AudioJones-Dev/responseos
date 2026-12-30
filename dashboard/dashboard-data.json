@@ -32,6 +32,17 @@
   ],
   "tasks": [
     {
+      "id": "DOC-CALL-PATHS",
+      "phase": "Tech Debt & Hardening",
+      "title": "Map call processing and revenue evidence",
+      "owner": "Codex",
+      "status": "Review",
+      "progress": 90,
+      "priority": "Med",
+      "start": "2026-12-29",
+      "due": "2026-12-30"
+    },
+    {
       "id": "QA-DEPS-01",
       "ref": 257,
       "refType": "pull",
