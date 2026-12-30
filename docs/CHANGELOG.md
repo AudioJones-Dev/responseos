@@ -1,5 +1,7 @@
 # Changelog — ResponseOS
 
+- Fix the client and demo dashboards showing the previous month when a reporting period starts at midnight UTC.
+
 - PR #259 — Document call ingestion, CRM retries, estimated revenue, prospect onboarding and retention in the [architecture guide](architecture.md).
 
 - PR #257 — Update semver, fast-uri and Vitest. Scope the minimatch override to the TypeScript parser so ESLint plugins keep their callable API without a postinstall patch.

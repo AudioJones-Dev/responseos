@@ -32,6 +32,17 @@
   ],
   "tasks": [
     {
+      "id": "FIX-PERIOD-UTC",
+      "phase": "Tech Debt & Hardening",
+      "title": "Use UTC for client and demo dashboard reporting months",
+      "owner": "Codex",
+      "status": "Review",
+      "progress": 90,
+      "priority": "Med",
+      "start": "2026-12-29",
+      "due": "2026-12-30"
+    },
+    {
       "id": "DOC-CALL-PATHS",
       "ref": 259,
       "refType": "pull",
