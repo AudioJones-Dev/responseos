@@ -1,5 +1,86 @@
 # Architecture
 
+## Call and reporting paths
+
+These maps describe code at `546cf63`. Provider adapters can run in mock mode. The diagrams describe execution paths and make no claim about which providers are enabled in any deployment.
+
+### Receptionist and call intake
+
+The [professional receptionist](../lib/professional/receptionist.ts) answers questions, offers meeting windows through a scheduling adapter and summarizes existing opportunities. An answer alone does not establish a booking or a saved opportunity. Telephony events enter separately through the [Telnyx route](../app/api/webhooks/telnyx/calls/route.ts).
+
+```mermaid
+flowchart TD
+  Event[Incoming call event] --> Gate{Ingest enabled and key configured?}
+  Gate -->|No| Disabled[503]
+  Gate -->|Yes| Signature{Valid signature and timestamp?}
+  Signature -->|No| Unauthorized[401]
+  Signature -->|Yes| Parse{Valid envelope?}
+  Parse -->|No| Invalid[422]
+  Parse -->|Yes| Resolve[Resolve assignment and expiry]
+  Resolve --> Ledger[Record webhook event]
+  Ledger -->|Missing target, time, assignment or expired| Reject[Reject processing and preserve prior duplicate status]
+  Ledger -->|Eligible new event| Ack[202 and deferred normalization]
+  Ledger -->|Eligible duplicate| Replay{Error or received for over 30 seconds?}
+  Replay -->|Yes| Retry[Schedule normalization again]
+  Replay -->|No| Skip[Acknowledge without reprocessing]
+```
+
+### Finalization and CRM
+
+An acknowledgement means the receiver accepted the event. Check the [normalization result](../lib/providers/telnyx/normalize.ts) and the [CRM operation](../lib/crm/syncFinalizedCall.ts) separately.
+
+```mermaid
+flowchart LR
+  Normalize[Normalize event] --> Eligible{Finalized with call ID and not personalized?}
+  Eligible -->|No| Stop[Skip standard CRM sync]
+  Eligible -->|Yes| Sync[Claim CRM operation]
+  Sync -->|Success| Done[CRM activity recorded]
+  Sync -->|Ambiguous contact| Review[Manual review]
+  Sync -->|Content purged| Cancel[Cancel]
+  Sync -->|Retryable failure| Retry[Authorized account-scoped retry]
+  Retry --> Sync
+```
+
+### Revenue evidence
+
+```mermaid
+flowchart LR
+  Leads[Qualified recovered leads] --> Estimate[Estimated cents]
+  Value[Average job value in cents] --> Estimate
+  Rate[Estimated close rate] --> Estimate
+  Metrics[Account-scoped stored or mock metrics] --> Dashboard[Client dashboard]
+  Metrics --> Report[Revenue page]
+```
+
+The [calculator](../lib/revenue/calculateRecoveredRevenue.ts) rounds the product of the three inputs. The [metrics reader](../lib/data/revenueMetrics.ts) retrieves reporting rows. These are separate paths. Neither a CRM activity nor a forecast proves collection. Verify the source and period of a reporting row before attributing it to a call.
+
+### Prospect onboarding
+
+```mermaid
+flowchart LR
+  Public[Public intake] --> Record[Prospect record]
+  Admin[Operator ingest] --> State[Check lifecycle transition]
+  State --> Content[Acquire website content]
+  Content --> Facts[Extract observed facts]
+  Facts --> Memory[Prospect memory]
+```
+
+See the [bootstrap service](../lib/prospectBootstrap/service.ts) and [policy](../lib/prospectBootstrap/policy.ts). Submission alone does not authorize activation or CRM access. Check provider attestation and eligibility separately.
+
+### Tenant identity and retention
+
+```mermaid
+flowchart LR
+  Session[Application session] --> Scope[Effective account scope] --> Metrics[Reporting query]
+  Assignment[Provider assignment] --> Event[Account-scoped event]
+  Time[Event time and retention policy] --> Expiry[Payload expiry checks]
+  Sweep[Retention sweep] --> Purge[Purge and audit]
+```
+
+Use [session scope](../lib/data/session-helpers.ts) for application reads. The webhook resolves its own assignment. A late delivery can already be expired. The [retention sweep](../lib/retention/runRetentionPurge.ts) operates independently of CRM success.
+
+## Historical architecture
+
 > **⚠ Partially superseded — read the ADRs first.** This document predates the current stack decisions and is retained for provenance. Its **event-ledger-first principle, multi-tenancy model, provider-adapter pattern, QuoteIQ posture, and Future Knowledge Layer gates remain in force.** The following passages are stale and the ADRs win:
 >
 > - **Hosting** — Supabase is out; **Neon Postgres** is the default structured-memory host (ADR-0026). The code is host-agnostic Postgres; this is a connection-string decision.

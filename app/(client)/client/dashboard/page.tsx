@@ -16,7 +16,7 @@ const formatSeconds = (s: number): string =>
 const formatPeriod = (start: string, end: string): string => {
   const s = new Date(start);
   const e = new Date(end);
-  const month = new Intl.DateTimeFormat("en-US", { month: "long" }).format(s);
+  const month = new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" }).format(s);
   const year = e.getUTCFullYear();
   return `${month} ${s.getUTCDate()}-${e.getUTCDate()}, ${year}`;
 };
