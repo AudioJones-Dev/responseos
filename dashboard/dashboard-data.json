@@ -32,6 +32,17 @@
   ],
   "tasks": [
     {
+      "id": "QA-CONFIRM-01",
+      "phase": "Tech Debt & Hardening",
+      "title": "Verify professional receptionist callback and appointment confirmations",
+      "owner": "Codex",
+      "status": "Review",
+      "progress": 90,
+      "priority": "High",
+      "start": "2026-12-29",
+      "due": "2026-12-30"
+    },
+    {
       "id": "FIX-PERIOD-UTC",
       "ref": 260,
       "refType": "pull",
