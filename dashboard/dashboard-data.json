@@ -31,8 +31,36 @@
     "Launch / Demo Deploy"
   ],
   "tasks": [
-    {"id":"QA-B5-01","ref":265,"refType":"pull","title":"Keep blank HubSpot credentials on mock CRM","phase":"Tech Debt & Hardening","owner":"Codex","priority":"High","status":"Review","progress":90,"start":"2026-12-30","due":"2026-12-31"},
-    {"id":"QA-R2-01","ref":264,"refType":"pull","title":"Protect corrected call evidence and reconcile CRM receipts","phase":"Tech Debt & Hardening","owner":"Codex","priority":"High","status":"Review","progress":90,"start":"2026-12-30","due":"2026-12-31"},
+    {
+      "id": "QA-B5-01",
+      "ref": 265,
+      "refType": "pull",
+      "title": "Keep blank HubSpot credentials on mock CRM",
+      "phase": "Tech Debt & Hardening",
+      "owner": "Codex",
+      "priority": "High",
+      "status": "Done",
+      "progress": 100,
+      "start": "2026-12-30",
+      "due": "2026-12-31",
+      "refState": "merged",
+      "refUrl": "https://github.com/AudioJones-Dev/responseos/pull/265"
+    },
+    {
+      "id": "QA-R2-01",
+      "ref": 264,
+      "refType": "pull",
+      "title": "Protect corrected call evidence and reconcile CRM receipts",
+      "phase": "Tech Debt & Hardening",
+      "owner": "Codex",
+      "priority": "High",
+      "status": "Done",
+      "progress": 100,
+      "start": "2026-12-30",
+      "due": "2026-12-31",
+      "refState": "merged",
+      "refUrl": "https://github.com/AudioJones-Dev/responseos/pull/264"
+    },
     {
       "id": "QA-BOOKING-03",
       "ref": 263,
@@ -40,11 +68,13 @@
       "phase": "Tech Debt & Hardening",
       "title": "Verify the rejection reason for missing booking contacts",
       "owner": "Codex",
-      "status": "Review",
-      "progress": 90,
+      "status": "Done",
+      "progress": 100,
       "priority": "High",
       "start": "2026-12-30",
-      "due": "2026-12-30"
+      "due": "2026-12-30",
+      "refState": "merged",
+      "refUrl": "https://github.com/AudioJones-Dev/responseos/pull/263"
     },
     {
       "id": "QA-BOOKING-02",
@@ -53,11 +83,13 @@
       "phase": "Tech Debt & Hardening",
       "title": "Prevent duplicate professional appointments across workers",
       "owner": "Codex",
-      "status": "Review",
-      "progress": 90,
+      "status": "Done",
+      "progress": 100,
       "priority": "High",
       "start": "2026-12-30",
-      "due": "2026-12-30"
+      "due": "2026-12-30",
+      "refState": "merged",
+      "refUrl": "https://github.com/AudioJones-Dev/responseos/pull/262"
     },
     {
       "id": "QA-CONFIRM-01",
@@ -66,11 +98,13 @@
       "phase": "Tech Debt & Hardening",
       "title": "Verify professional receptionist callback and appointment confirmations",
       "owner": "Codex",
-      "status": "Review",
-      "progress": 90,
+      "status": "Done",
+      "progress": 100,
       "priority": "High",
       "start": "2026-12-29",
-      "due": "2026-12-30"
+      "due": "2026-12-30",
+      "refState": "merged",
+      "refUrl": "https://github.com/AudioJones-Dev/responseos/pull/261"
     },
     {
       "id": "FIX-PERIOD-UTC",
@@ -79,11 +113,13 @@
       "phase": "Tech Debt & Hardening",
       "title": "Use UTC for client and demo dashboard reporting months",
       "owner": "Codex",
-      "status": "Review",
-      "progress": 90,
+      "status": "Done",
+      "progress": 100,
       "priority": "Med",
       "start": "2026-12-29",
-      "due": "2026-12-30"
+      "due": "2026-12-30",
+      "refState": "merged",
+      "refUrl": "https://github.com/AudioJones-Dev/responseos/pull/260"
     },
     {
       "id": "DOC-CALL-PATHS",
@@ -92,11 +128,13 @@
       "phase": "Tech Debt & Hardening",
       "title": "Map call processing and revenue evidence",
       "owner": "Codex",
-      "status": "Review",
-      "progress": 90,
+      "status": "Done",
+      "progress": 100,
       "priority": "Med",
       "start": "2026-12-29",
-      "due": "2026-12-30"
+      "due": "2026-12-30",
+      "refState": "merged",
+      "refUrl": "https://github.com/AudioJones-Dev/responseos/pull/259"
     },
     {
       "id": "QA-DEPS-01",
@@ -105,11 +143,13 @@
       "phase": "Tech Debt & Hardening",
       "title": "Patch semver, Vitest and fast-uri and retire the minimatch install patch",
       "owner": "Codex",
-      "status": "Review",
-      "progress": 90,
+      "status": "Done",
+      "progress": 100,
       "priority": "High",
       "start": "2026-12-19",
-      "due": "2026-12-19"
+      "due": "2026-12-19",
+      "refState": "merged",
+      "refUrl": "https://github.com/AudioJones-Dev/responseos/pull/257"
     },
     {
       "id": "QA-READINESS-01",
@@ -118,11 +158,13 @@
       "phase": "Tech Debt & Hardening",
       "title": "Guard hosted builds, verify CRM retries and record Floorplan review",
       "owner": "Codex",
-      "status": "Review",
-      "progress": 90,
+      "status": "Done",
+      "progress": 100,
       "priority": "High",
       "start": "2026-12-19",
-      "due": "2026-12-19"
+      "due": "2026-12-19",
+      "refState": "merged",
+      "refUrl": "https://github.com/AudioJones-Dev/responseos/pull/256"
     },
     {
       "id": "G-14",
@@ -1685,26 +1727,30 @@
       "phase": "Launch / Demo Deploy",
       "title": "SEO/AEO foundations: robots, sitemap, llms.txt, canonicals, JSON-LD",
       "owner": "Claude Code",
-      "status": "Review",
-      "progress": 90,
+      "status": "Done",
+      "progress": 100,
       "priority": "Med",
       "start": "2026-10-21",
       "due": "2026-10-28",
       "ref": 220,
-      "refType": "pull"
+      "refType": "pull",
+      "refState": "merged",
+      "refUrl": "https://github.com/AudioJones-Dev/responseos/pull/220"
     },
     {
       "id": "SEC-DEPS-01",
       "phase": "Tech Debt & Hardening",
       "title": "Bump next 16.4.3 and zod 4.6.6+ past new production audit advisories",
       "owner": "Claude Code",
-      "status": "Review",
-      "progress": 90,
+      "status": "Done",
+      "progress": 100,
       "priority": "High",
       "start": "2026-10-25",
       "due": "2026-10-27",
       "ref": 223,
-      "refType": "pull"
+      "refType": "pull",
+      "refState": "merged",
+      "refUrl": "https://github.com/AudioJones-Dev/responseos/pull/223"
     },
     {
       "id": "SEC-DEPS-02",
@@ -1766,14 +1812,16 @@
       "phase": "Launch / Demo Deploy",
       "title": "Identify the Neon database behind production DATABASE_URL (token-gated hostname check)",
       "owner": "Claude Code",
-      "status": "Review",
-      "progress": 40,
+      "status": "Done",
+      "progress": 100,
       "priority": "High",
       "start": "2026-10-28",
       "due": "2026-11-04",
       "ref": 232,
       "refType": "pull",
-      "blockedReason": "Deployed in dpl_12D5iWkrbt41f7Py53DQee3L4iJp; authorized readout 2026-10-29 02:43:09 UTC. Removal due 2026-11-05 02:43 UTC."
+      "blockedReason": "Deployed in dpl_12D5iWkrbt41f7Py53DQee3L4iJp; authorized readout 2026-10-29 02:43:09 UTC. Removal due 2026-11-05 02:43 UTC.",
+      "refState": "merged",
+      "refUrl": "https://github.com/AudioJones-Dev/responseos/pull/232"
     },
     {
       "id": "DB-TARGET-02",
@@ -1793,28 +1841,32 @@
       "phase": "Tech Debt & Hardening",
       "title": "Add Telnyx voice, AI assistant, and messaging agent skills for Claude Code",
       "owner": "Claude Code",
-      "status": "Review",
-      "progress": 90,
+      "status": "Done",
+      "progress": 100,
       "priority": "Low",
       "start": "2026-10-13",
       "due": "2026-10-13",
       "ref": 216,
-      "refType": "pull"
+      "refType": "pull",
+      "refState": "merged",
+      "refUrl": "https://github.com/AudioJones-Dev/responseos/pull/216"
     },
     {
       "id": "GTM-AUDIT-01",
       "phase": "Launch / Demo Deploy",
       "title": "Show an email path on /audit while public intake is off, so submitted leads are not lost",
       "owner": "Claude Code",
-      "status": "Review",
-      "progress": 90,
+      "status": "Done",
+      "progress": 100,
       "priority": "High",
       "start": "2026-11-02",
       "due": "2026-11-04",
       "blocked": true,
       "blockedReason": "Validated locally; hello@responseos.pro confirmed receiving mail (2026-11-02). Needs independent review and an operator-approved ADR-0053 deploy.",
       "ref": 238,
-      "refType": "pull"
+      "refType": "pull",
+      "refState": "merged",
+      "refUrl": "https://github.com/AudioJones-Dev/responseos/pull/238"
     },
     {
       "id": "GTM-DEMO-01",
@@ -1827,51 +1879,66 @@
       "start": "2026-11-02",
       "due": "2026-11-02",
       "ref": 239,
-      "refType": "pull"
+      "refType": "pull",
+      "refState": "merged",
+      "refUrl": "https://github.com/AudioJones-Dev/responseos/pull/239"
     },
     {
       "id": "SEO-01",
       "phase": "Launch / Demo Deploy",
       "title": "Marketing SEO/AEO quick wins: founder entity markup and a quotable 'What is ResponseOS?' definition",
       "owner": "Claude Code",
-      "status": "Review",
-      "progress": 90,
+      "status": "Done",
+      "progress": 100,
       "priority": "Medium",
       "start": "2026-11-06",
       "due": "2026-11-06",
       "ref": 245,
-      "refType": "pull"
+      "refType": "pull",
+      "refState": "merged",
+      "refUrl": "https://github.com/AudioJones-Dev/responseos/pull/245"
     },
     {
       "id": "CI-CODERABBIT-01",
       "phase": "Tech Debt & Hardening",
       "title": "Let CodeRabbit review draft PRs, since PRs stay drafts until CI is green",
       "owner": "Claude Code",
-      "status": "Review",
-      "progress": 90,
+      "status": "Done",
+      "progress": 100,
       "priority": "Low",
       "start": "2026-11-06",
       "due": "2026-11-06",
       "ref": 247,
-      "refType": "pull"
+      "refType": "pull",
+      "refState": "merged",
+      "refUrl": "https://github.com/AudioJones-Dev/responseos/pull/247"
     },
     {
       "id": "GTM-STORY-01",
       "phase": "Launch / Demo Deploy",
       "title": "Publish the Florida Ramp & Lift customer story (homepage section and /stories page)",
       "owner": "Claude Code",
-      "status": "Review",
-      "progress": 80,
+      "status": "Done",
+      "progress": 100,
       "priority": "High",
       "start": "2026-11-06",
       "due": "2026-11-13",
       "blocked": true,
       "blockedReason": "Built and validated locally; Michael approved the quote, photos and page text (2026-11-06). Needs independent review and an operator-approved ADR-0053 deploy.",
       "ref": 244,
-      "refType": "pull"
+      "refType": "pull",
+      "refState": "merged",
+      "refUrl": "https://github.com/AudioJones-Dev/responseos/pull/244"
     }
   ],
   "liveIssues": [
+    {
+      "number": 254,
+      "title": "FRL call orchestration: re-derive four behaviours from the superseded Oct 19–22 pilot stack as failing tests first",
+      "url": "https://github.com/AudioJones-Dev/responseos/issues/254",
+      "state": "open",
+      "labels": []
+    },
     {
       "number": 183,
       "title": "Decide 400 vs 422 for validation_failed on POST /api/leads/:id/qualify",
@@ -1900,5 +1967,5 @@
       ]
     }
   ],
-  "generatedAt": "2026-10-12T13:31:06.263Z"
+  "generatedAt": "2027-01-02T13:04:11.285Z"
 }
